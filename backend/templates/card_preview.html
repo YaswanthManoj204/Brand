@@ -40,9 +40,11 @@
             </div>
         </div>
         <div class="col-md-6 text-md-end mt-3 mt-md-0 d-flex flex-wrap align-items-center justify-content-md-end gap-2">
+            {% if enterprise_quota and enterprise_quota.is_enterprise %}
             <a href="{% url 'card_list' %}" class="btn btn-outline-primary rounded-pill px-3 shadow-sm fw-semibold" title="View all cards & team dashboard">
                 <i class="bi bi-person-badge me-1"></i> Dashboard &amp; Cards
             </a>
+            {% endif %}
             <a href="{% url 'card_edit' card_id=card.card_id %}" class="btn btn-warning text-dark rounded-pill px-3 shadow-sm fw-semibold" title="Edit this card in builder">
                 <i class="bi bi-pencil-square me-1"></i> Edit Card
             </a>

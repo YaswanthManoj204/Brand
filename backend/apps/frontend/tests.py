@@ -886,6 +886,8 @@ class FrontendFlowTests(TestCase):
         self.assertContains(preview_res, 'id="shareTabContentQr"')
         self.assertContains(preview_res, 'Share Link')
         self.assertContains(preview_res, 'Send QR Code')
+        # Verify personal card preview does NOT show 'Dashboard & Cards' button
+        self.assertNotContains(preview_res, 'Dashboard &amp; Cards')
 
     def test_dashboard_and_lead_tracking_integration(self):
         """

@@ -2113,6 +2113,7 @@ def card_preview(request, card_id):
         'timestamp': int(time.time()),
         'card_yt_video_id': card_yt_video_id,
         'pricing': PlatformPricing.get_pricing(),
+        'enterprise_quota': _get_enterprise_quota(request.user) if request.user.is_authenticated else None,
     })
 
 
