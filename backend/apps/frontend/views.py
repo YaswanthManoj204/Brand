@@ -1232,6 +1232,14 @@ def card_builder(request, card_id=None):
                     target_card = existing_card
 
     if request.method == 'POST':
+        if not target_card and (request.POST.get('is_autosave') == '1' or request.headers.get('x-requested-with') == 'XMLHttpRequest'):
+            return JsonResponse({'status': 'draft_local_only', 'reason': 'new_card_not_created_yet'}, status=200)
+
+        if not target_card:
+            quota_check = _get_enterprise_quota(request.user)
+            if quota_check['is_enterprise'] and quota_check['limit_reached']:
+                return redirect(f"{reverse('card_list')}?upgrade=1")
+
         business_name = request.POST.get('business_name', '').strip()
 
         if not business_name:

@@ -1501,6 +1501,16 @@ class FrontendFlowTests(TestCase):
         self.assertContains(list_res0, 'Generate My NFC Card')
         self.assertContains(list_res0, 'Add User')
 
+        # Verify autosave calls while typing a new card do NOT create duplicate BusinessCard rows
+        for _ in range(4):
+            as_res = self.client.post(reverse('card_builder') + '?new=1', {
+                'business_name': 'TechHub Solutions',
+                'owner_name': 'Vijay Verma',
+                'is_autosave': '1',
+            }, HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+            self.assertEqual(as_res.status_code, 200)
+        self.assertEqual(BusinessCard.objects.filter(user=ceo).count(), 0)
+
         # 2. Build Card 1 (for CEO's own use) with Business Card + NFC
         ceo_card_data = {
             'business_name': 'TechHub Solutions',

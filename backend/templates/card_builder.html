@@ -8350,9 +8350,9 @@
           };
           localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
 
-          // 2. Perform background AJAX auto-save to Django database if cardForm exists
+          // 2. Perform background AJAX auto-save to Django database ONLY when editing an existing card
           const form = $('cardForm');
-          if (form) {
+          if (form && window.isEditMode) {
             const formData = new FormData(form);
             formData.set('is_autosave', '1');
 
