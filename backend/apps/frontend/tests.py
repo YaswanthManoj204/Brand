@@ -299,10 +299,10 @@ class FrontendFlowTests(TestCase):
         self.assertContains(checkout_get, '10 Business Cards + 10 NFC Cards')
         self.assertContains(checkout_get, '15 Business Cards + 15 NFC Cards')
 
-        # Step 2: Purchase 5-card Enterprise bundle
+        # Step 2: Purchase 5-card Enterprise bundle (directs CEO to create Card 1 of 5 for themselves)
         checkout_post = self.client.post(reverse('enterprise_checkout'), {'bundle_size': '5'})
         self.assertEqual(checkout_post.status_code, 302)
-        self.assertEqual(checkout_post['Location'], reverse('card_list'))
+        self.assertEqual(checkout_post['Location'], f"{reverse('card_builder')}?new=1")
 
         plan = UserPlan.objects.get(user=ent_user)
         self.assertEqual(plan.plan_type, 'enterprise')
@@ -1260,10 +1260,10 @@ class FrontendFlowTests(TestCase):
         self.assertContains(res, '₹8999')
         self.assertContains(res, '₹12999')
 
-        # Purchase 5_nfc bundle
+        # Purchase 5_nfc bundle (directs CEO to create Card 1 of 5 for themselves)
         post_res = self.client.post(reverse('enterprise_checkout'), {'bundle_size': '5_nfc'})
         self.assertEqual(post_res.status_code, 302)
-        self.assertEqual(post_res['Location'], reverse('card_list'))
+        self.assertEqual(post_res['Location'], f"{reverse('card_builder')}?new=1")
 
         plan = UserPlan.objects.get(user=self.test_user)
         self.assertEqual(plan.plan_type, 'enterprise')
@@ -1467,6 +1467,123 @@ class FrontendFlowTests(TestCase):
         self.assertContains(builder_nfc_get, 'Generate Business Card')
         self.assertContains(builder_nfc_get, 'Business Card + NFC Card')
         self.assertContains(builder_nfc_get, 'Generate NFC Card')
+
+    def test_enterprise_ceo_own_card_nfc_locking_and_stepper_flow(self):
+        """
+        Verify the complete user requirement:
+        1. CEO purchases 5 Business Cards + 5 NFC Bundle.
+        2. CEO is redirected to build 1 card for their own use (Card 1 of 5).
+        3. CEO generates their Business Card + NFC Card (with action_publish_nfc).
+        4. NFC design is published and LOCKED for manufacturing (locked=True, published=True).
+        5. CEO can edit the business card again (changing name, bio, phone, services, etc.) and save it.
+           - Business card details are updated.
+           - NFC design CANNOT be edited again (locked artwork is preserved 100%).
+        6. In edit mode, "NFC Design Locked (In Production)" badge is displayed.
+        7. CEO can invite 4 employees (slots remaining drops 4 -> 0).
+        8. Once all 4 slots are used, CEO clicks "Add More Users" and uses the + stepper to top-up
+           at ₹749 + GST per extra user.
+        """
+        ceo = User.objects.create_user(username='enterprise_ceo', email='ceo@techhub.in', password='ceopassword')
+        self.client.force_login(ceo)
+
+        # 1. Purchase 5_nfc bundle
+        checkout_res = self.client.post(reverse('enterprise_checkout'), {'bundle_size': '5_nfc'})
+        self.assertEqual(checkout_res.status_code, 302)
+        self.assertEqual(checkout_res['Location'], f"{reverse('card_builder')}?new=1")
+
+        # 2. Build Card 1 (for CEO's own use) with Business Card + NFC
+        ceo_card_data = {
+            'business_name': 'TechHub Solutions',
+            'owner_name': 'Vijay Verma',
+            'role_title': 'Chief Executive Officer',
+            'phone': '+91 9988776655',
+            'email': 'ceo@techhub.in',
+            'action_publish_nfc': 'true',
+            'nfc_ordered': 'true',
+            'nfc_theme': 'obsidian_black',
+            'nfc_foil': 'gold',
+            'nfc_name': 'Vijay Verma',
+            'nfc_designation': 'CEO & Founder',
+            'nfc_company_name': 'TechHub Solutions',
+        }
+        build_res = self.client.post(reverse('card_builder'), ceo_card_data)
+        self.assertEqual(build_res.status_code, 302)
+
+        ceo_card = BusinessCard.objects.get(user=ceo)
+        self.assertEqual(ceo_card.business_name, 'TechHub Solutions')
+        self.assertEqual(ceo_card.owner_name, 'Vijay Verma')
+
+        # Verify NFC is published and locked
+        nfc_data = ceo_card.layout_config.get('nfc_card', {})
+        self.assertTrue(nfc_data.get('locked'))
+        self.assertTrue(nfc_data.get('published'))
+        self.assertEqual(nfc_data.get('theme'), 'obsidian_black')
+        self.assertEqual(nfc_data.get('foil'), 'gold')
+
+        # 3. CEO re-edits their business card
+        edit_url = reverse('card_edit', kwargs={'card_id': ceo_card.card_id})
+        edit_get_res = self.client.get(edit_url)
+        self.assertEqual(edit_get_res.status_code, 200)
+        self.assertContains(edit_get_res, 'NFC Design Locked (In Production)')
+        self.assertContains(edit_get_res, 'Update & Save Business Card')
+
+        # CEO updates business card info (bio, phone, and attempts to tamper with locked NFC)
+        update_card_data = {
+            'business_name': 'TechHub Solutions Global',
+            'owner_name': 'Vijay Verma, PhD',
+            'role_title': 'Founder & CEO',
+            'phone': '+91 9123456789',
+            'email': 'ceo@techhub.in',
+            'bio': 'Pioneering AI & contactless networking.',
+            # Attempt to modify locked NFC:
+            'nfc_theme': 'pearl_white',
+            'nfc_foil': 'silver',
+        }
+        update_res = self.client.post(edit_url, update_card_data)
+        self.assertEqual(update_res.status_code, 302)
+
+        ceo_card.refresh_from_db()
+        # Business card details successfully updated!
+        self.assertEqual(ceo_card.business_name, 'TechHub Solutions Global')
+        self.assertEqual(ceo_card.owner_name, 'Vijay Verma, PhD')
+        self.assertEqual(ceo_card.phone, '+91 9123456789')
+        self.assertEqual(ceo_card.description, 'Pioneering AI & contactless networking.')
+
+        # But NFC artwork remained 100% locked to obsidian_black and gold!
+        nfc_after_edit = ceo_card.layout_config.get('nfc_card', {})
+        self.assertTrue(nfc_after_edit.get('locked'))
+        self.assertEqual(nfc_after_edit.get('theme'), 'obsidian_black')
+        self.assertEqual(nfc_after_edit.get('foil'), 'gold')
+
+        # 4. Check quota on card_list: 1 CEO card built, 4 employee slots available
+        list_res = self.client.get(reverse('card_list'))
+        self.assertEqual(list_res.status_code, 200)
+        self.assertContains(list_res, '4</strong> Slots Available')
+
+        # 5. CEO invites 4 other team members
+        for i in range(1, 5):
+            add_res = self.client.post(reverse('enterprise_add_user'), {
+                'full_name': f'Team Member {i}',
+                'email': f'member{i}@techhub.in',
+                'password': 'password123',
+                'employee_role': f'Engineer {i}',
+            })
+            self.assertEqual(add_res.status_code, 302)
+
+        # 6. Now all 4 employee slots are filled (0 remaining)
+        list_res2 = self.client.get(reverse('card_list'))
+        self.assertContains(list_res2, '0</strong> Slots Available')
+        self.assertContains(list_res2, 'Add More Users')
+
+        # 7. CEO uses + stepper to add +2 users paying ₹749 + GST per extra user
+        topup_res = self.client.post(reverse('enterprise_topup'), {'extra_cards': '2'})
+        self.assertEqual(topup_res.status_code, 302)
+
+        plan = UserPlan.objects.get(user=ceo)
+        self.assertEqual(plan.card_limit, 7)  # 5 + 2 = 7 slots!
+
+        list_res3 = self.client.get(reverse('card_list'))
+        self.assertContains(list_res3, '2</strong> Slots Available')
 
     def test_personal_user_signup_pay_signout_login_edit_without_paying(self):
         """

@@ -230,6 +230,31 @@
                 <div class="progress-bar {% if enterprise_quota.limit_reached %}bg-warning{% else %}bg-primary{% endif %}" role="progressbar" style="width: {{ enterprise_quota.usage_percent }}%;" aria-valuenow="{{ enterprise_quota.cards_used }}" aria-valuemin="0" aria-valuemax="{{ enterprise_quota.card_limit }}"></div>
             </div>
         </div>
+
+        {% if enterprise_quota.is_ceo and not enterprise_quota.ceo_has_card %}
+        <!-- CEO Own Card Action Callout -->
+        <div class="card border-0 rounded-4 shadow-sm mb-4 p-4 text-white position-relative overflow-hidden" style="background: linear-gradient(135deg, #0284C7 0%, #0369A1 100%);">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-circle bg-white text-primary d-grid place-items-center fs-3 shadow-sm" style="width: 52px; height: 52px; display: grid;">
+                        <i class="bi bi-person-badge-fill"></i>
+                    </div>
+                    <div>
+                        <span class="badge bg-white text-primary rounded-pill px-3 py-1 fw-bold mb-1">STEP 1: YOUR OWN CARD (CARD 1 OF {{ enterprise_quota.card_limit }})</span>
+                        <h4 class="fw-bold mb-1">Create Your Own Business Card</h4>
+                        <p class="mb-0 text-white-50 small">
+                            In your {{ enterprise_quota.card_limit }}-card bundle, 1 card is for your own personal use as CEO / Founder. Build yours first{% if enterprise_quota.has_nfc %} (+ NFC card){% endif %}, then invite your team members.
+                        </p>
+                    </div>
+                </div>
+                <div>
+                    <a href="{% url 'card_builder' %}?new=1" class="btn btn-light rounded-pill px-4 py-2 fw-bold text-primary shadow-sm" id="btnBuildMyCeoCard">
+                        <i class="bi bi-magic me-1"></i> Build My Card Now
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
         {% endif %}
 
         <!-- Header Row -->
@@ -465,9 +490,20 @@
                         <h5 class="fw-bold mb-1 text-truncate" title="{{ c.business_name }}">{{ c.business_name|default:"Untitled Business" }}</h5>
                         <p class="text-muted small mb-2 text-truncate">{{ c.owner_name }}{% if c.tagline %} · {{ c.tagline }}{% endif %}</p>
 
-                        <div class="small text-muted mb-3">
-                            <span class="badge bg-light text-dark border me-1"><i class="bi bi-hash"></i> {{ c.card_id }}</span>
-                            <span>{{ c.created_at|date:"M d, Y" }}</span>
+                        <div class="small text-muted mb-3 d-flex align-items-center gap-1 flex-wrap">
+                            <span class="badge bg-light text-dark border"><i class="bi bi-hash"></i> {{ c.card_id }}</span>
+                            {% if c.layout_config.nfc_card and c.layout_config.nfc_card.ordered %}
+                                {% if c.layout_config.nfc_card.locked or c.layout_config.nfc_card.published %}
+                                <span class="badge bg-dark text-info border border-info-subtle rounded-pill" title="Physical NFC Card Locked & In Production">
+                                    <i class="bi bi-lock-fill text-warning me-1"></i> NFC Locked
+                                </span>
+                                {% else %}
+                                <span class="badge bg-info-subtle text-info-emphasis rounded-pill" title="NFC Artwork in Draft">
+                                    <i class="bi bi-broadcast me-1"></i> NFC Draft
+                                </span>
+                                {% endif %}
+                            {% endif %}
+                            <span class="ms-auto">{{ c.created_at|date:"M d, Y" }}</span>
                         </div>
 
                         <div class="card-item-actions">

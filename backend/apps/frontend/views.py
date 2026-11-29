@@ -665,6 +665,20 @@ def enterprise_checkout(request):
             company.expires_at = plan.expires_at
         company.save()
 
+        ceo_has_card = BusinessCard.objects.filter(user=request.user).exists()
+        if not ceo_has_card:
+            if bundle_info['has_nfc']:
+                messages.success(
+                    request,
+                    f"🎉 Enterprise Bundle Activated! Step 1: Create your own business card & NFC card (Card 1 of {plan.card_limit}). After creating your card, you can invite your {plan.card_limit - 1} team members."
+                )
+            else:
+                messages.success(
+                    request,
+                    f"🎉 Enterprise Plan Activated! Step 1: Create your own business card (Card 1 of {plan.card_limit}). After creating your card, you can invite your {plan.card_limit - 1} team members."
+                )
+            return redirect(f"{reverse('card_builder')}?new=1")
+
         if bundle_info['has_nfc']:
             messages.success(
                 request,
@@ -1595,47 +1609,46 @@ def card_builder(request, card_id=None):
                 'plan': plan_label,
                 'paid_at': timezone.now().strftime('%d %b %Y, %I:%M %p'),
             }
-            if nfc_ordered or quota.get('has_nfc'):
-                existing_nfc_status = target_card.layout_config['nfc_card'].get('status') if (target_card and target_card.layout_config and 'nfc_card' in target_card.layout_config) else None
-                existing_nfc_tracking = target_card.layout_config['nfc_card'].get('tracking_info', '') if (target_card and target_card.layout_config and 'nfc_card' in target_card.layout_config) else ''
-                layout_config['nfc_card'] = {
-                    'ordered': True,
-                    'theme': (request.POST.get('nfc_theme') or 'obsidian_black').strip(),
-                    'name': (request.POST.get('nfc_name') or request.POST.get('owner_name') or '').strip(),
-                    'designation': (request.POST.get('nfc_designation') or role_title or '').strip(),
-                    'foil': (request.POST.get('nfc_foil') or 'gold').strip(),
-                    'website': (request.POST.get('nfc_website') or request.POST.get('website') or request.POST.get('existing_website') or 'www.qkbiz.in').strip(),
-                    'company_name': (request.POST.get('nfc_company_name') or request.POST.get('business_name') or company_name_val).strip(),
-                    'pass_tagline': (request.POST.get('nfc_pass_tagline') or 'Qkbiz Smart Pass').strip(),
-                    'chip_spec': (request.POST.get('nfc_chip_spec') or 'NTAG216 · 888 BYTES').strip(),
-                    'back_tagline': (request.POST.get('nfc_back_tagline') or 'SMART CONTACTLESS TOUCHPOINT').strip(),
-                    'tap_hint': (request.POST.get('nfc_tap_hint') or 'Tap against any smartphone to open card').strip(),
-                    'back_badge': (request.POST.get('nfc_back_badge') or 'Direct NFC Tap').strip(),
-                    'logo_data': (request.POST.get('nfc_logo_data') or '').strip(),
-                    'logo_scale': (request.POST.get('nfc_logo_scale') or '1.0').strip(),
-                    'positions': (request.POST.get('nfc_positions') or '{}').strip(),
-                    'status': existing_nfc_status or 'Order Placed',
-                    'tracking_info': existing_nfc_tracking,
-                }
-            elif target_card and target_card.layout_config and 'nfc_card' in target_card.layout_config:
-                layout_config['nfc_card'] = target_card.layout_config['nfc_card']
-                if request.POST.get('nfc_theme') or request.POST.get('nfc_website') or request.POST.get('nfc_name'):
-                    layout_config['nfc_card'].update({
-                        'theme': (request.POST.get('nfc_theme') or layout_config['nfc_card'].get('theme', 'obsidian_black')).strip(),
-                        'name': (request.POST.get('nfc_name') or layout_config['nfc_card'].get('name', '')).strip(),
-                        'designation': (request.POST.get('nfc_designation') or layout_config['nfc_card'].get('designation', '')).strip(),
-                        'foil': (request.POST.get('nfc_foil') or layout_config['nfc_card'].get('foil', 'gold')).strip(),
-                        'website': (request.POST.get('nfc_website') or layout_config['nfc_card'].get('website', 'www.qkbiz.in')).strip(),
-                        'company_name': (request.POST.get('nfc_company_name') or layout_config['nfc_card'].get('company_name', '')).strip(),
-                        'pass_tagline': (request.POST.get('nfc_pass_tagline') or layout_config['nfc_card'].get('pass_tagline', 'Qkbiz Smart Pass')).strip(),
-                        'chip_spec': (request.POST.get('nfc_chip_spec') or layout_config['nfc_card'].get('chip_spec', 'NTAG216 · 888 BYTES')).strip(),
-                        'back_tagline': (request.POST.get('nfc_back_tagline') or layout_config['nfc_card'].get('back_tagline', 'SMART CONTACTLESS TOUCHPOINT')).strip(),
-                        'tap_hint': (request.POST.get('nfc_tap_hint') or layout_config['nfc_card'].get('tap_hint', 'Tap against any smartphone to open card')).strip(),
-                        'back_badge': (request.POST.get('nfc_back_badge') or layout_config['nfc_card'].get('back_badge', 'Direct NFC Tap')).strip(),
-                        'logo_data': (request.POST.get('nfc_logo_data') or layout_config['nfc_card'].get('logo_data', '')).strip(),
-                        'logo_scale': (request.POST.get('nfc_logo_scale') or layout_config['nfc_card'].get('logo_scale', '1.0')).strip(),
-                        'positions': (request.POST.get('nfc_positions') or layout_config['nfc_card'].get('positions', '{}')).strip(),
-                    })
+            existing_nfc = (target_card.layout_config.get('nfc_card') or {}) if (target_card and target_card.layout_config and isinstance(target_card.layout_config, dict)) else {}
+            is_nfc_locked = bool(existing_nfc.get('locked') or existing_nfc.get('published'))
+
+            if is_nfc_locked:
+                # NFC is permanently locked for printing/manufacturing! Completely preserve existing NFC specs.
+                layout_config['nfc_card'] = dict(existing_nfc)
+            else:
+                is_direct_publish = bool(
+                    request.POST.get('action_publish_nfc') or
+                    request.POST.get('publish_nfc') == 'true' or
+                    request.POST.get('publish') == 'true' or
+                    nfc_ordered or
+                    (request.POST.get('action') == 'order_nfc')
+                )
+                if nfc_ordered or quota.get('has_nfc') or (existing_nfc and existing_nfc.get('ordered')):
+                    existing_nfc_status = existing_nfc.get('status')
+                    existing_nfc_tracking = existing_nfc.get('tracking_info', '')
+                    layout_config['nfc_card'] = {
+                        'ordered': True,
+                        'published': is_direct_publish,
+                        'locked': is_direct_publish,
+                        'theme': (request.POST.get('nfc_theme') or existing_nfc.get('theme') or 'obsidian_black').strip(),
+                        'name': (request.POST.get('nfc_name') or request.POST.get('owner_name') or existing_nfc.get('name') or '').strip(),
+                        'designation': (request.POST.get('nfc_designation') or role_title or existing_nfc.get('designation') or '').strip(),
+                        'foil': (request.POST.get('nfc_foil') or existing_nfc.get('foil') or 'gold').strip(),
+                        'website': (request.POST.get('nfc_website') or request.POST.get('website') or request.POST.get('existing_website') or existing_nfc.get('website') or 'www.qkbiz.in').strip(),
+                        'company_name': (request.POST.get('nfc_company_name') or request.POST.get('business_name') or existing_nfc.get('company_name') or company_name_val).strip(),
+                        'pass_tagline': (request.POST.get('nfc_pass_tagline') or existing_nfc.get('pass_tagline') or 'Qkbiz Smart Pass').strip(),
+                        'chip_spec': (request.POST.get('nfc_chip_spec') or existing_nfc.get('chip_spec') or 'NTAG216 · 888 BYTES').strip(),
+                        'back_tagline': (request.POST.get('nfc_back_tagline') or existing_nfc.get('back_tagline') or 'SMART CONTACTLESS TOUCHPOINT').strip(),
+                        'tap_hint': (request.POST.get('nfc_tap_hint') or existing_nfc.get('tap_hint') or 'Tap against any smartphone to open card').strip(),
+                        'back_badge': (request.POST.get('nfc_back_badge') or existing_nfc.get('back_badge') or 'Direct NFC Tap').strip(),
+                        'logo_data': (request.POST.get('nfc_logo_data') or existing_nfc.get('logo_data') or '').strip(),
+                        'logo_scale': (request.POST.get('nfc_logo_scale') or existing_nfc.get('logo_scale') or '1.0').strip(),
+                        'positions': (request.POST.get('nfc_positions') or existing_nfc.get('positions') or '{}').strip(),
+                        'status': 'Order Placed' if is_direct_publish else (existing_nfc_status or 'Draft Artwork (Pending Publish)'),
+                        'tracking_info': existing_nfc_tracking,
+                    }
+                    if is_direct_publish:
+                        layout_config['nfc_card']['published_at'] = timezone.now().strftime('%d %b %Y, %I:%M %p')
         else:
             paid_amount = pricing_inst.personal_nfc_price if nfc_ordered else pricing_inst.personal_digital_price
             plan_label = 'Personal Pro + Physical NFC Card (Yearly)' if nfc_ordered else 'Personal Pro Digital (Yearly)'
@@ -1893,7 +1906,12 @@ def card_builder(request, card_id=None):
             return redirect('card_preview', card_id=card.card_id)
 
         if quota['is_enterprise']:
-            if quota['is_employee']:
+            if target_card:
+                if request.POST.get('action_publish_nfc') or request.POST.get('publish_nfc') == 'true':
+                    messages.success(request, f'🎉 Physical NFC Card for "{card.business_name}" published & locked for printing! Your order has been submitted to production. Your digital business card remains editable anytime.')
+                else:
+                    messages.success(request, f'Business card for "{card.business_name}" updated successfully!')
+            elif quota['is_employee']:
                 messages.success(
                     request,
                     f'Your business card for "{card.business_name}" is ready! Pre-paid & covered by {quota["company_name"]} enterprise plan.'
@@ -1901,7 +1919,7 @@ def card_builder(request, card_id=None):
             else:
                 messages.success(
                     request,
-                    f'Business card for "{card.business_name}" has been generated!'
+                    f'🎉 Your business card for "{card.business_name}" has been generated! You can now invite your team members from your dashboard.'
                 )
             return redirect('card_preview', card_id=card.card_id)
 

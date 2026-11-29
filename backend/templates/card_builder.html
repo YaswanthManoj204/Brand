@@ -4841,94 +4841,9 @@
       </section>
 
       <!-- Choose Package / Payment Options -->
-      {% if enterprise_quota.is_enterprise %}
-      <div class="alert alert-info rounded-4 border-0 shadow-sm p-3 mb-3 d-flex align-items-center gap-3" style="background:#F0F9FF;border:1px solid #BAE6FD;">
-        <div style="width:42px;height:42px;border-radius:12px;background:#0284C7;color:#fff;display:grid;place-items:center;font-size:20px;flex-shrink:0;">
-          <i class="bi bi-buildings-fill"></i>
-        </div>
-        <div style="flex:1;">
-          <h5 style="margin:0 0 2px;font-size:15px;font-weight:700;color:#0C4A6E;">
-            Covered by {{ enterprise_quota.company_name|default:"Enterprise" }} Plan (Pre-paid · ₹0)
-          </h5>
-          <p style="margin:0;font-size:12.5px;color:#0369A1;">
-            {% if enterprise_quota.is_employee %}
-            Your corporate business card slot is 100% pre-paid by your company. Customize your details and generate your live card for free.
-            {% else %}
-            Enterprise account active. This card will be allocated to your {{ enterprise_quota.company_name }} card quota.
-            {% endif %}
-          </p>
-        </div>
-      </div>
-
-      <div class="submit-packages-grid" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(290px, 1fr));gap:18px;margin-top:16px;">
-        <!-- Option 1: Digital Card (Free / Pre-paid) -->
-        <div class="pkg-card" style="background:#ffffff;border:2px solid #0284C7;border-radius:20px;padding:22px;box-shadow:0 6px 20px rgba(15,23,42,0.04);display:flex;flex-direction:column;justify-content:space-between;">
-          <div>
-            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-              <span style="background:#E0F2FE;color:#0284C7;font-weight:700;font-size:11.5px;padding:3px 10px;border-radius:999px;">
-                <i class="bi bi-phone"></i> CORPORATE DIGITAL CARD
-              </span>
-              <span style="background:#DCFCE7;color:#166534;font-weight:700;font-size:11px;padding:2px 8px;border-radius:6px;">PRE-PAID (FREE)</span>
-            </div>
-            <h3 style="font-size:17px;font-weight:800;color:var(--ink);margin:0 0 6px;">Digital Business Card</h3>
-            <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:10px;">
-              <span style="font-size:26px;font-weight:800;color:#0284C7;">₹0</span>
-              <span style="font-size:12.5px;color:var(--mute);">/ covered by company</span>
-            </div>
-            <ul style="list-style:none;padding:0;margin:0 0 18px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:#475569;">
-              <li><i class="bi bi-check-circle-fill text-success me-1"></i> Interactive mobile viewport preview</li>
-              <li><i class="bi bi-check-circle-fill text-success me-1"></i> Instant live shareable link &amp; QR code</li>
-              <li><i class="bi bi-check-circle-fill text-success me-1"></i> Contact sync, WhatsApp, socials &amp; brochure</li>
-            </ul>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            {% if is_edit %}
-            <button class="pill light" type="submit" id="btnUpdateCardDirect" style="border-radius:999px;padding:11px 18px;font-weight:600;font-size:13.5px;">
-              <i class="bi bi-check2-circle me-1"></i> Update &amp; Save Business Card
-            </button>
-            {% endif %}
-            <button class="pill" type="button" id="btnGenerateCard" onclick="window.triggerRazorpayForDigital(event)" style="flex:1;background:#0F172A;color:#fff;font-weight:700;font-size:14px;padding:12px 18px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;border:0;">
-              <i class="bi bi-lightning-charge-fill" style="color:#38BDF8;"></i>
-              <span>Generate Business Card</span>
-            </button>
-          </div>
-        </div>
-
-        {% if enterprise_quota.has_nfc %}
-        <!-- Option 2: Digital Card + NFC Card (Only rendered when CEO took Business Card + NFC Card plan) -->
-        <div class="pkg-card" style="background:linear-gradient(145deg, #0F172A 0%, #1E293B 100%);border:2px solid #38BDF8;border-radius:20px;padding:22px;box-shadow:0 12px 30px rgba(15,23,42,0.18);display:flex;flex-direction:column;justify-content:space-between;color:#ffffff;position:relative;overflow:hidden;">
-          <div style="position:absolute;top:14px;right:-32px;background:#38BDF8;color:#0F172A;font-weight:800;font-size:9.5px;padding:4px 34px;transform:rotate(45deg);letter-spacing:0.06em;">
-            INCLUDED
-          </div>
-          <div>
-            <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
-              <span style="background:rgba(56,189,248,0.2);color:#38BDF8;border:1px solid rgba(56,189,248,0.3);font-weight:700;font-size:11.5px;padding:3px 10px;border-radius:999px;">
-                <i class="bi bi-broadcast"></i> DIGITAL + PHYSICAL NFC
-              </span>
-              <span style="background:rgba(16,185,129,0.25);color:#34D399;font-weight:700;font-size:11px;padding:2px 8px;border-radius:6px;">PRE-PAID (FREE)</span>
-            </div>
-            <h3 style="font-size:17px;font-weight:800;color:#ffffff;margin:0 0 6px;">Business Card + NFC Card</h3>
-            <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:10px;">
-              <span style="font-size:26px;font-weight:800;color:#38BDF8;">₹0</span>
-              <span style="font-size:12.5px;color:#94A3B8;">/ included in enterprise bundle</span>
-            </div>
-            <ul style="list-style:none;padding:0;margin:0 0 18px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:#CBD5E1;">
-              <li><i class="bi bi-check-circle-fill text-info me-1"></i> <b>Full Digital Card</b> (Live link, QR &amp; vCard)</li>
-              <li><i class="bi bi-check-circle-fill text-info me-1"></i> <b>Smart NFC Card</b> customized front &amp; back</li>
-              <li><i class="bi bi-check-circle-fill text-info me-1"></i> Choose from 4 luxury layouts &amp; live preview</li>
-            </ul>
-          </div>
-          <button class="pill" type="button" id="btnCustomizeNfcCard" onclick="window.openNfcStudioModal(event)" style="background:#38BDF8;color:#0F172A;font-weight:800;font-size:14px;padding:12px 20px;border-radius:999px;border:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-shadow:0 4px 16px rgba(56,189,248,0.35);">
-            <i class="bi bi-broadcast"></i>
-            <span>Generate NFC Card</span>
-            <i class="bi bi-arrow-right"></i>
-          </button>
-        </div>
-        {% endif %}
-      </div>
-      {% elif is_edit %}
-      <!-- EDIT MODE: Personal Card Already Paid & Active (No Payment Required) -->
-      {% if card.layout_config.nfc_card and card.layout_config.nfc_card.ordered and card.layout_config.nfc_card.locked or card.layout_config.nfc_card.published %}
+      {% if is_edit %}
+      <!-- EDIT MODE: Personal or Enterprise Card Already Paid & Active (No Payment Required) -->
+      {% if card.layout_config.nfc_card and card.layout_config.nfc_card.ordered and card.layout_config.nfc_card.locked or card.layout_config.nfc_card and card.layout_config.nfc_card.published %}
       <div class="alert alert-success rounded-4 border-0 shadow-sm p-3 mb-3 d-flex align-items-center gap-3" style="background:#F0FDF4;border:1px solid #BBF7D0;">
         <div style="width:42px;height:42px;border-radius:12px;background:#16A34A;color:#fff;display:grid;place-items:center;font-size:20px;flex-shrink:0;">
           <i class="bi bi-lock-fill"></i>
@@ -4963,10 +4878,10 @@
         </div>
         <div style="flex:1;">
           <h5 style="margin:0 0 2px;font-size:15px;font-weight:700;color:#14532D;">
-            Business Card Active &amp; Paid (Yearly Plan)
+            {% if enterprise_quota.is_enterprise %}Enterprise Business Card Active (Pre-paid · ₹0){% else %}Business Card Active &amp; Paid (Yearly Plan){% endif %}
           </h5>
           <p style="margin:0;font-size:12.5px;color:#15803D;">
-            You have already paid for your card. Edit and update your details, contact info, branding, or theme anytime for free — no payment required.
+            {% if enterprise_quota.is_enterprise %}This card is covered under {{ enterprise_quota.company_name|default:"Enterprise" }} plan. {% endif %}Edit and update your details, contact info, branding, or theme anytime for free — no payment required.
           </p>
         </div>
       </div>
@@ -4980,7 +4895,7 @@
                 <i class="bi bi-check-circle-fill"></i> ACTIVE &amp; PAID
               </span>
               <span style="background:#EFF6FF;color:#0084FF;font-weight:700;font-size:11px;padding:3px 10px;border-radius:999px;">
-                YEARLY ACCESS
+                {% if enterprise_quota.is_enterprise %}ENTERPRISE{% else %}YEARLY ACCESS{% endif %}
               </span>
               {% if card.layout_config.nfc_card and card.layout_config.nfc_card.ordered %}
                 {% if card.layout_config.nfc_card.locked or card.layout_config.nfc_card.published %}
@@ -5028,6 +4943,134 @@
             </button>
           </div>
         </div>
+
+        {% if not card.layout_config.nfc_card or not card.layout_config.nfc_card.ordered %}
+        {% if not enterprise_quota.is_enterprise %}
+        <!-- Dedicated Physical Contactless NFC Card Upgrade Section -->
+        <div class="pkg-card" style="background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%); border: 2px solid #38BDF8; border-radius: 20px; padding: 24px; box-shadow: 0 10px 30px rgba(15,23,42,0.15); color: #fff;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:18px;">
+            <div style="max-width: 640px;">
+              <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
+                <span style="background: linear-gradient(135deg, #0284C7, #38BDF8); color: #fff; font-weight: 800; font-size: 11px; padding: 4px 12px; border-radius: 999px; letter-spacing: 0.5px;">
+                  <i class="bi bi-broadcast"></i> PHYSICAL HARDWARE UPGRADE
+                </span>
+                <span style="background: rgba(16, 185, 129, 0.15); color: #34D399; border: 1px solid rgba(52, 211, 153, 0.3); font-weight: 700; font-size: 11px; padding: 3px 10px; border-radius: 999px;">
+                  FREE EXPRESS DELIVERY
+                </span>
+              </div>
+              <h3 style="font-size: 20px; font-weight: 800; color: #FFFFFF; margin: 0;">
+                Upgrade to Custom Physical Contactless Smart NFC Card
+              </h3>
+            </div>
+            <div style="display:flex; flex-direction:column; align-items:flex-end; justify-content:center; gap:12px; min-width: 250px;">
+              <div style="text-align:right;">
+                <div style="font-size: 11px; color: #94A3B8; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">Physical Card Upgrade</div>
+                <div style="display:flex; align-items:baseline; justify-content:flex-end; gap:6px;">
+                  <span style="font-size: 30px; font-weight: 900; color: #38BDF8;">₹{{ pricing.personal_nfc_upgrade_price|default:500 }}</span>
+                  <span style="font-size: 13px; color: #64748B; text-decoration: line-through;">₹{{ pricing.personal_nfc_price|default:999 }}</span>
+                </div>
+                <div style="font-size: 11px; color: #10B981; font-weight: 600;">Save ₹{{ pricing.personal_digital_price|default:499 }} with digital credit</div>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; width:100%;">
+                <button type="button" class="pill" id="btnPreviewNfcUpgrade" onclick="window.openNfcStudioModal(event)" style="background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.25); font-weight: 700; font-size: 13.5px; padding: 10px 18px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; backdrop-filter: blur(8px);">
+                  <i class="bi bi-eye-fill" style="color: #38BDF8;"></i>
+                  <span>Preview &amp; Customize NFC</span>
+                </button>
+                <button type="button" class="pill" id="btnOrderNfcUpgrade" onclick="window.triggerRazorpayForNfcUpgrade(event)" style="background: #38BDF8; color: #0F172A; font-weight: 800; font-size: 13.5px; padding: 10px 20px; border-radius: 999px; cursor: pointer; border: 0; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 4px 15px rgba(56, 189, 248, 0.4);">
+                  <i class="bi bi-cart-check-fill"></i>
+                  <span>Order NFC Card (₹{{ pricing.personal_nfc_upgrade_price|default:500 }})</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+        {% endif %}
+      </div>
+
+      {% elif enterprise_quota.is_enterprise %}
+      <!-- NEW CARD CREATION FOR ENTERPRISE (CEO creating Card 1 or Employee creating their card) -->
+      <div class="alert alert-info rounded-4 border-0 shadow-sm p-3 mb-3 d-flex align-items-center gap-3" style="background:#F0F9FF;border:1px solid #BAE6FD;">
+        <div style="width:42px;height:42px;border-radius:12px;background:#0284C7;color:#fff;display:grid;place-items:center;font-size:20px;flex-shrink:0;">
+          <i class="bi bi-buildings-fill"></i>
+        </div>
+        <div style="flex:1;">
+          <h5 style="margin:0 0 2px;font-size:15px;font-weight:700;color:#0C4A6E;">
+            Covered by {{ enterprise_quota.company_name|default:"Enterprise" }} Plan (Pre-paid · ₹0)
+          </h5>
+          <p style="margin:0;font-size:12.5px;color:#0369A1;">
+            {% if enterprise_quota.is_employee %}
+            Your corporate business card slot is 100% pre-paid by your company. Customize your details and generate your live card for free.
+            {% elif enterprise_quota.is_ceo and not enterprise_quota.ceo_has_card %}
+            <strong>Step 1: Your Own Business Card (Card 1 of {{ enterprise_quota.card_limit }}).</strong> Build your own card first. Once created, you can invite your team members.
+            {% else %}
+            Enterprise account active. This card will be allocated to your {{ enterprise_quota.company_name }} card quota.
+            {% endif %}
+          </p>
+        </div>
+      </div>
+
+      <div class="submit-packages-grid" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(290px, 1fr));gap:18px;margin-top:16px;">
+        <!-- Option 1: Digital Card (Free / Pre-paid) -->
+        <div class="pkg-card" style="background:#ffffff;border:2px solid #0284C7;border-radius:20px;padding:22px;box-shadow:0 6px 20px rgba(15,23,42,0.04);display:flex;flex-direction:column;justify-content:space-between;">
+          <div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+              <span style="background:#E0F2FE;color:#0284C7;font-weight:700;font-size:11.5px;padding:3px 10px;border-radius:999px;">
+                <i class="bi bi-phone"></i> CORPORATE DIGITAL CARD
+              </span>
+              <span style="background:#DCFCE7;color:#166534;font-weight:700;font-size:11px;padding:2px 8px;border-radius:6px;">PRE-PAID (FREE)</span>
+            </div>
+            <h3 style="font-size:17px;font-weight:800;color:var(--ink);margin:0 0 6px;">Digital Business Card</h3>
+            <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:10px;">
+              <span style="font-size:26px;font-weight:800;color:#0284C7;">₹0</span>
+              <span style="font-size:12.5px;color:var(--mute);">/ covered by company</span>
+            </div>
+            <ul style="list-style:none;padding:0;margin:0 0 18px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:#475569;">
+              <li><i class="bi bi-check-circle-fill text-success me-1"></i> Interactive mobile viewport preview</li>
+              <li><i class="bi bi-check-circle-fill text-success me-1"></i> Instant live shareable link &amp; QR code</li>
+              <li><i class="bi bi-check-circle-fill text-success me-1"></i> Contact sync, WhatsApp, socials &amp; brochure</li>
+            </ul>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="pill" type="button" id="btnGenerateCard" onclick="window.triggerRazorpayForDigital(event)" style="flex:1;background:#0F172A;color:#fff;font-weight:700;font-size:14px;padding:12px 18px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;border:0;">
+              <i class="bi bi-lightning-charge-fill" style="color:#38BDF8;"></i>
+              <span>Generate Business Card</span>
+            </button>
+          </div>
+        </div>
+
+        {% if enterprise_quota.has_nfc %}
+        <!-- Option 2: Digital Card + NFC Card (Only rendered when CEO took Business Card + NFC Card plan) -->
+        <div class="pkg-card" style="background:linear-gradient(145deg, #0F172A 0%, #1E293B 100%);border:2px solid #38BDF8;border-radius:20px;padding:22px;box-shadow:0 12px 30px rgba(15,23,42,0.18);display:flex;flex-direction:column;justify-content:space-between;color:#ffffff;position:relative;overflow:hidden;">
+          <div style="position:absolute;top:14px;right:-32px;background:#38BDF8;color:#0F172A;font-weight:800;font-size:9.5px;padding:4px 34px;transform:rotate(45deg);letter-spacing:0.06em;">
+            INCLUDED
+          </div>
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+              <span style="background:rgba(56,189,248,0.2);color:#38BDF8;border:1px solid rgba(56,189,248,0.3);font-weight:700;font-size:11.5px;padding:3px 10px;border-radius:999px;">
+                <i class="bi bi-broadcast"></i> DIGITAL + PHYSICAL NFC
+              </span>
+              <span style="background:rgba(16,185,129,0.25);color:#34D399;font-weight:700;font-size:11px;padding:2px 8px;border-radius:6px;">PRE-PAID (FREE)</span>
+            </div>
+            <h3 style="font-size:17px;font-weight:800;color:#ffffff;margin:0 0 6px;">Business Card + NFC Card</h3>
+            <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:10px;">
+              <span style="font-size:26px;font-weight:800;color:#38BDF8;">₹0</span>
+              <span style="font-size:12.5px;color:#94A3B8;">/ included in enterprise bundle</span>
+            </div>
+            <ul style="list-style:none;padding:0;margin:0 0 18px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:#CBD5E1;">
+              <li><i class="bi bi-check-circle-fill text-info me-1"></i> <b>Full Digital Card</b> (Live link, QR &amp; vCard)</li>
+              <li><i class="bi bi-check-circle-fill text-info me-1"></i> <b>Smart NFC Card</b> customized front &amp; back</li>
+              <li><i class="bi bi-check-circle-fill text-info me-1"></i> Choose from 4 luxury layouts &amp; live preview</li>
+            </ul>
+          </div>
+          <button class="pill" type="button" id="btnCustomizeNfcCard" onclick="window.openNfcStudioModal(event)" style="background:#38BDF8;color:#0F172A;font-weight:800;font-size:14px;padding:12px 20px;border-radius:999px;border:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-shadow:0 4px 16px rgba(56,189,248,0.35);">
+            <i class="bi bi-broadcast"></i>
+            <span>Generate NFC Card</span>
+            <i class="bi bi-arrow-right"></i>
+          </button>
+        </div>
+        {% endif %}
+      </div>
 
         {% if not card.layout_config.nfc_card or not card.layout_config.nfc_card.ordered %}
         <!-- Dedicated Physical Contactless NFC Card Upgrade Section -->
@@ -8701,7 +8744,7 @@
       window.hasNfcIncluded = {{ enterprise_quota.has_nfc|yesno:"true,false" }};
       window.isEditMode = {{ is_edit|yesno:"true,false" }};
       window.hasNfcOrderedAlready = {% if card.layout_config.nfc_card and card.layout_config.nfc_card.ordered %}true{% else %}false{% endif %};
-      window.isNfcLocked = {% if card.layout_config.nfc_card and card.layout_config.nfc_card.ordered and card.layout_config.nfc_card.locked or card.layout_config.nfc_card.published %}true{% else %}false{% endif %};
+      window.isNfcLocked = {% if card.layout_config.nfc_card and card.layout_config.nfc_card.ordered and card.layout_config.nfc_card.locked or card.layout_config.nfc_card and card.layout_config.nfc_card.published %}true{% else %}false{% endif %};
       window.personalNfcUpgradePrice = {{ pricing.personal_nfc_upgrade_price|default:500 }};
       window.cardSlug = "{{ card.slug|default:'' }}";
       window.cardShareUrl = "{{ share_url|default:'' }}";
@@ -9225,6 +9268,15 @@
         window.closeNfcStudioModal();
         if ((window.isEnterprisePlan && window.hasNfcIncluded) || (window.isEditMode && window.hasNfcOrderedAlready)) {
           if ($('inputNfcOrdered')) $('inputNfcOrdered').value = 'true';
+          let pubInput = document.getElementById('inputActionPublishNfc');
+          if (!pubInput) {
+            pubInput = document.createElement('input');
+            pubInput.type = 'hidden';
+            pubInput.id = 'inputActionPublishNfc';
+            pubInput.name = 'action_publish_nfc';
+            $('cardForm').appendChild(pubInput);
+          }
+          pubInput.value = 'true';
           window.__rzpPaymentVerified = true;
           $('cardForm').submit();
           return;
