@@ -9597,6 +9597,14 @@
           } catch(err) {}
         }
       });
+
+      if (window.location.search && window.location.search.includes('open_nfc=1')) {
+        setTimeout(function() {
+          if (typeof window.openNfcStudioModal === 'function') {
+            window.openNfcStudioModal();
+          }
+        }, 300);
+      }
     })();
   </script>
 

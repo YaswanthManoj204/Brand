@@ -299,10 +299,10 @@ class FrontendFlowTests(TestCase):
         self.assertContains(checkout_get, '10 Business Cards + 10 NFC Cards')
         self.assertContains(checkout_get, '15 Business Cards + 15 NFC Cards')
 
-        # Step 2: Purchase 5-card Enterprise bundle (directs CEO to create Card 1 of 5 for themselves)
+        # Step 2: Purchase 5-card Enterprise bundle (redirects to cards dashboard)
         checkout_post = self.client.post(reverse('enterprise_checkout'), {'bundle_size': '5'})
         self.assertEqual(checkout_post.status_code, 302)
-        self.assertEqual(checkout_post['Location'], f"{reverse('card_builder')}?new=1")
+        self.assertEqual(checkout_post['Location'], reverse('card_list'))
 
         plan = UserPlan.objects.get(user=ent_user)
         self.assertEqual(plan.plan_type, 'enterprise')
@@ -1260,10 +1260,10 @@ class FrontendFlowTests(TestCase):
         self.assertContains(res, '₹8999')
         self.assertContains(res, '₹12999')
 
-        # Purchase 5_nfc bundle (directs CEO to create Card 1 of 5 for themselves)
+        # Purchase 5_nfc bundle (redirects to cards dashboard)
         post_res = self.client.post(reverse('enterprise_checkout'), {'bundle_size': '5_nfc'})
         self.assertEqual(post_res.status_code, 302)
-        self.assertEqual(post_res['Location'], f"{reverse('card_builder')}?new=1")
+        self.assertEqual(post_res['Location'], reverse('card_list'))
 
         plan = UserPlan.objects.get(user=self.test_user)
         self.assertEqual(plan.plan_type, 'enterprise')
@@ -1486,10 +1486,18 @@ class FrontendFlowTests(TestCase):
         ceo = User.objects.create_user(username='enterprise_ceo', email='ceo@techhub.in', password='ceopassword')
         self.client.force_login(ceo)
 
-        # 1. Purchase 5_nfc bundle
+        # 1. Purchase 5_nfc bundle (redirects to cards dashboard)
         checkout_res = self.client.post(reverse('enterprise_checkout'), {'bundle_size': '5_nfc'})
         self.assertEqual(checkout_res.status_code, 302)
-        self.assertEqual(checkout_res['Location'], f"{reverse('card_builder')}?new=1")
+        self.assertEqual(checkout_res['Location'], reverse('card_list'))
+
+        # Dashboard shows empty state with options: Add My Business Card & Generate My NFC Card
+        list_res0 = self.client.get(reverse('card_list'))
+        self.assertEqual(list_res0.status_code, 200)
+        self.assertContains(list_res0, 'No Business Cards Yet')
+        self.assertContains(list_res0, 'Add My Business Card')
+        self.assertContains(list_res0, 'Generate My NFC Card')
+        self.assertContains(list_res0, 'Add User')
 
         # 2. Build Card 1 (for CEO's own use) with Business Card + NFC
         ceo_card_data = {

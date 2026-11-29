@@ -130,9 +130,14 @@
                         <i class="bi bi-person-badge me-1"></i> My Business Card
                     </a>
                     {% else %}
-                    <a href="{% url 'card_builder' %}" class="btn btn-outline-primary rounded-pill px-3 py-2 fw-semibold" id="btnNavCreateMyCard">
-                        <i class="bi bi-person-plus me-1"></i> Create My Business Card
+                    <a href="{% url 'card_builder' %}?new=1" class="btn btn-primary rounded-pill px-3 py-2 fw-semibold" id="btnNavCreateMyCard">
+                        <i class="bi bi-person-plus me-1"></i> Add My Business Card
                     </a>
+                    {% if enterprise_quota.has_nfc %}
+                    <a href="{% url 'card_builder' %}?new=1&open_nfc=1" class="btn btn-info text-dark rounded-pill px-3 py-2 fw-bold" id="btnNavGenerateNfc">
+                        <i class="bi bi-broadcast me-1"></i> Generate My NFC Card
+                    </a>
+                    {% endif %}
                     {% endif %}
                 {% elif enterprise_quota.is_enterprise and enterprise_quota.is_employee %}
                     <a href="{% url 'card_builder' %}" class="btn btn-primary rounded-pill px-3 py-2 fw-semibold">
@@ -215,9 +220,14 @@
                             <i class="bi bi-person-badge me-1"></i> My Business Card
                         </a>
                         {% else %}
-                        <a href="{% url 'card_builder' %}" class="btn btn-outline-light rounded-pill px-3 py-2 fw-semibold" id="btnBannerCreateMyCard">
-                            <i class="bi bi-person-plus me-1"></i> Create My Business Card
+                        <a href="{% url 'card_builder' %}?new=1" class="btn btn-light text-primary rounded-pill px-3 py-2 fw-bold shadow-sm" id="btnBannerCreateMyCard">
+                            <i class="bi bi-person-plus me-1"></i> Add My Business Card
                         </a>
+                        {% if enterprise_quota.has_nfc %}
+                        <a href="{% url 'card_builder' %}?new=1&open_nfc=1" class="btn btn-info text-dark rounded-pill px-3 py-2 fw-bold shadow-sm" id="btnBannerGenerateNfc">
+                            <i class="bi bi-broadcast me-1"></i> Generate My NFC Card
+                        </a>
+                        {% endif %}
                         {% endif %}
                     {% else %}
                         <a href="{% url 'card_builder' %}" class="btn btn-primary rounded-pill px-4 py-2 fw-bold">
@@ -241,16 +251,21 @@
                     </div>
                     <div>
                         <span class="badge bg-white text-primary rounded-pill px-3 py-1 fw-bold mb-1">STEP 1: YOUR OWN CARD (CARD 1 OF {{ enterprise_quota.card_limit }})</span>
-                        <h4 class="fw-bold mb-1">Create Your Own Business Card</h4>
+                        <h4 class="fw-bold mb-1">Create Your Own Business Card &amp; NFC Card</h4>
                         <p class="mb-0 text-white-50 small">
                             In your {{ enterprise_quota.card_limit }}-card bundle, 1 card is for your own personal use as CEO / Founder. Build yours first{% if enterprise_quota.has_nfc %} (+ NFC card){% endif %}, then invite your team members.
                         </p>
                     </div>
                 </div>
-                <div>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
                     <a href="{% url 'card_builder' %}?new=1" class="btn btn-light rounded-pill px-4 py-2 fw-bold text-primary shadow-sm" id="btnBuildMyCeoCard">
-                        <i class="bi bi-magic me-1"></i> Build My Card Now
+                        <i class="bi bi-magic me-1"></i> Add My Business Card
                     </a>
+                    {% if enterprise_quota.has_nfc %}
+                    <a href="{% url 'card_builder' %}?new=1&open_nfc=1" class="btn btn-warning text-dark rounded-pill px-4 py-2 fw-bold shadow-sm" id="btnBuildMyCeoNfcCard">
+                        <i class="bi bi-broadcast me-1"></i> Generate My NFC Card
+                    </a>
+                    {% endif %}
                 </div>
             </div>
         </div>
@@ -533,12 +548,32 @@
                 <i class="bi bi-card-heading"></i>
             </div>
             <h4 class="fw-bold mb-2">No Business Cards Yet</h4>
-            <p class="text-muted mb-4" style="max-width: 460px; margin: 0 auto;">
+            <p class="text-muted mb-4" style="max-width: 520px; margin: 0 auto;">
+                {% if enterprise_quota.is_enterprise and enterprise_quota.is_ceo %}
+                Your Enterprise bundle is active! Add your own business card{% if enterprise_quota.has_nfc %} &amp; customize your custom Smart NFC card{% endif %}, or add your team members so they can generate their cards for free.
+                {% else %}
                 All dummy data has been removed. Create your first digital business card with live interactive preview, custom branding, and NFC/QR ready share links.
+                {% endif %}
             </p>
-            <a href="{% url 'card_builder' %}" class="btn btn-primary btn-lg rounded-pill px-4 shadow">
-                <i class="bi bi-plus-circle me-1"></i> Create Your First Card
-            </a>
+            <div class="d-flex align-items-center justify-content-center gap-2 flex-wrap">
+                {% if enterprise_quota.is_enterprise and enterprise_quota.is_ceo %}
+                <a href="{% url 'card_builder' %}?new=1" class="btn btn-primary btn-lg rounded-pill px-4 shadow">
+                    <i class="bi bi-person-plus me-1"></i> Add My Business Card
+                </a>
+                {% if enterprise_quota.has_nfc %}
+                <a href="{% url 'card_builder' %}?new=1&open_nfc=1" class="btn btn-info text-dark btn-lg rounded-pill px-4 shadow fw-bold">
+                    <i class="bi bi-broadcast me-1"></i> Generate My NFC Card
+                </a>
+                {% endif %}
+                <button type="button" class="btn btn-outline-primary btn-lg rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#addUserModal">
+                    <i class="bi bi-person-plus-fill me-1"></i> Add User
+                </button>
+                {% else %}
+                <a href="{% url 'card_builder' %}" class="btn btn-primary btn-lg rounded-pill px-4 shadow">
+                    <i class="bi bi-plus-circle me-1"></i> Create Your First Card
+                </a>
+                {% endif %}
+            </div>
         </div>
         {% endif %}
 

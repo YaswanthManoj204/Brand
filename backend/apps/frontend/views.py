@@ -665,29 +665,15 @@ def enterprise_checkout(request):
             company.expires_at = plan.expires_at
         company.save()
 
-        ceo_has_card = BusinessCard.objects.filter(user=request.user).exists()
-        if not ceo_has_card:
-            if bundle_info['has_nfc']:
-                messages.success(
-                    request,
-                    f"🎉 Enterprise Bundle Activated! Step 1: Create your own business card & NFC card (Card 1 of {plan.card_limit}). After creating your card, you can invite your {plan.card_limit - 1} team members."
-                )
-            else:
-                messages.success(
-                    request,
-                    f"🎉 Enterprise Plan Activated! Step 1: Create your own business card (Card 1 of {plan.card_limit}). After creating your card, you can invite your {plan.card_limit - 1} team members."
-                )
-            return redirect(f"{reverse('card_builder')}?new=1")
-
         if bundle_info['has_nfc']:
             messages.success(
                 request,
-                f"Enterprise Bundle Activated! You can now build up to {plan.card_limit} business cards, and {bundle_info['nfc_cards']} Custom Smart Contactless NFC Physical Cards are included in your order with express doorstep delivery."
+                f"🎉 Enterprise Bundle Activated! You can now add your business card, generate your custom NFC card, and invite up to {bundle_info['cards'] - 1} team members."
             )
         else:
             messages.success(
                 request,
-                f"Enterprise Plan activated! You can now build up to {plan.card_limit} business cards (including your own)."
+                f"🎉 Enterprise Plan Activated! You can now add your business card and invite up to {bundle_info['cards'] - 1} team members."
             )
         return redirect('card_list')
 
