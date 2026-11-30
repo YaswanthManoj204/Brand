@@ -1638,6 +1638,8 @@ def card_builder(request, card_id=None):
                         'name': (request.POST.get('nfc_name') or request.POST.get('owner_name') or existing_nfc.get('name') or '').strip(),
                         'designation': (request.POST.get('nfc_designation') or role_title or existing_nfc.get('designation') or '').strip(),
                         'foil': (request.POST.get('nfc_foil') or existing_nfc.get('foil') or 'gold').strip(),
+                        'bg_color': (request.POST.get('nfc_bg_color') if 'nfc_bg_color' in request.POST else existing_nfc.get('bg_color', '')).strip(),
+                        'text_color': (request.POST.get('nfc_text_color') if 'nfc_text_color' in request.POST else existing_nfc.get('text_color', '')).strip(),
                         'website': (request.POST.get('nfc_website') or request.POST.get('website') or request.POST.get('existing_website') or existing_nfc.get('website') or 'www.qkbiz.in').strip(),
                         'company_name': (request.POST.get('nfc_company_name') or request.POST.get('business_name') or existing_nfc.get('company_name') or company_name_val).strip(),
                         'pass_tagline': (request.POST.get('nfc_pass_tagline') or existing_nfc.get('pass_tagline') or 'Qkbiz Smart Pass').strip(),
@@ -1684,6 +1686,8 @@ def card_builder(request, card_id=None):
                         'name': (request.POST.get('nfc_name') or request.POST.get('owner_name') or '').strip(),
                         'designation': (request.POST.get('nfc_designation') or role_title or '').strip(),
                         'foil': (request.POST.get('nfc_foil') or 'gold').strip(),
+                        'bg_color': (request.POST.get('nfc_bg_color') or '').strip(),
+                        'text_color': (request.POST.get('nfc_text_color') or '').strip(),
                         'website': (request.POST.get('nfc_website') or request.POST.get('website') or request.POST.get('existing_website') or 'www.qkbiz.in').strip(),
                         'company_name': (request.POST.get('nfc_company_name') or request.POST.get('business_name') or '').strip(),
                         'pass_tagline': (request.POST.get('nfc_pass_tagline') or 'Qkbiz Smart Pass').strip(),
@@ -1721,12 +1725,14 @@ def card_builder(request, card_id=None):
 
                     if not is_nfc_locked:
                         # Sync any edited NFC fields while in draft mode
-                        if request.POST.get('nfc_theme') or request.POST.get('nfc_website') or request.POST.get('nfc_name') or request.POST.get('nfc_positions'):
+                        if request.POST.get('nfc_theme') or request.POST.get('nfc_website') or request.POST.get('nfc_name') or request.POST.get('nfc_positions') or 'nfc_bg_color' in request.POST or 'nfc_text_color' in request.POST:
                             layout_config['nfc_card'].update({
                                 'theme': (request.POST.get('nfc_theme') or layout_config['nfc_card'].get('theme', 'obsidian_black')).strip(),
                                 'name': (request.POST.get('nfc_name') or layout_config['nfc_card'].get('name', '')).strip(),
                                 'designation': (request.POST.get('nfc_designation') or layout_config['nfc_card'].get('designation', '')).strip(),
                                 'foil': (request.POST.get('nfc_foil') or layout_config['nfc_card'].get('foil', 'gold')).strip(),
+                                'bg_color': (request.POST.get('nfc_bg_color') if 'nfc_bg_color' in request.POST else layout_config['nfc_card'].get('bg_color', '')).strip(),
+                                'text_color': (request.POST.get('nfc_text_color') if 'nfc_text_color' in request.POST else layout_config['nfc_card'].get('text_color', '')).strip(),
                                 'website': (request.POST.get('nfc_website') or layout_config['nfc_card'].get('website', 'www.qkbiz.in')).strip(),
                                 'company_name': (request.POST.get('nfc_company_name') or layout_config['nfc_card'].get('company_name', '')).strip(),
                                 'pass_tagline': (request.POST.get('nfc_pass_tagline') or layout_config['nfc_card'].get('pass_tagline', 'Qkbiz Smart Pass')).strip(),

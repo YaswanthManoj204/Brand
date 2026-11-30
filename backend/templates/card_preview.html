@@ -416,6 +416,20 @@
   .nfc-flip-inner.theme-royal_gold .nfc-holder-role {
     color: #1C1917 !important;
   }
+  {% if card.layout_config.nfc_card.bg_color %}
+  #previewNfcCardInner .nfc-card-face {
+    background: {{ card.layout_config.nfc_card.bg_color }} !important;
+  }
+  {% endif %}
+  {% if card.layout_config.nfc_card.text_color %}
+  #previewNfcCardInner .nfc-card-face,
+  #previewNfcCardInner .nfc-holder-name,
+  #previewNfcCardInner .nfc-holder-role,
+  #previewNfcCardInner .nfc-wave-icon,
+  #previewNfcCardInner .preview-nfc-elem {
+    color: {{ card.layout_config.nfc_card.text_color }} !important;
+  }
+  {% endif %}
 </style>
 
 <script>

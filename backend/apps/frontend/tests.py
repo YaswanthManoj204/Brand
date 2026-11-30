@@ -1522,6 +1522,8 @@ class FrontendFlowTests(TestCase):
             'nfc_ordered': 'true',
             'nfc_theme': 'obsidian_black',
             'nfc_foil': 'gold',
+            'nfc_bg_color': '#1E293B',
+            'nfc_text_color': '#38BDF8',
             'nfc_name': 'Vijay Verma',
             'nfc_designation': 'CEO & Founder',
             'nfc_company_name': 'TechHub Solutions',
@@ -1533,12 +1535,19 @@ class FrontendFlowTests(TestCase):
         self.assertEqual(ceo_card.business_name, 'TechHub Solutions')
         self.assertEqual(ceo_card.owner_name, 'Vijay Verma')
 
-        # Verify NFC is published and locked
+        # Verify NFC is published and locked with custom colors
         nfc_data = ceo_card.layout_config.get('nfc_card', {})
         self.assertTrue(nfc_data.get('locked'))
         self.assertTrue(nfc_data.get('published'))
         self.assertEqual(nfc_data.get('theme'), 'obsidian_black')
         self.assertEqual(nfc_data.get('foil'), 'gold')
+        self.assertEqual(nfc_data.get('bg_color'), '#1E293B')
+        self.assertEqual(nfc_data.get('text_color'), '#38BDF8')
+
+        # Verify custom colors render on card_preview
+        preview_res = self.client.get(reverse('card_preview', kwargs={'card_id': ceo_card.card_id}))
+        self.assertContains(preview_res, '#1E293B')
+        self.assertContains(preview_res, '#38BDF8')
 
         # 3. CEO re-edits their business card
         edit_url = reverse('card_edit', kwargs={'card_id': ceo_card.card_id})

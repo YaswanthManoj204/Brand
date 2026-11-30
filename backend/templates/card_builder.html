@@ -3739,10 +3739,12 @@
       <input type="hidden" name="razorpay_method" id="inputRazorpayMethod" value="UPI / Card (Demo)">
       <input type="hidden" name="payment_verified" id="inputPaymentVerified" value="">
       <input type="hidden" name="nfc_ordered" id="inputNfcOrdered" value="false">
-      <input type="hidden" name="nfc_theme" id="inputNfcTheme" value="obsidian_black">
+      <input type="hidden" name="nfc_theme" id="inputNfcTheme" value="{{ card.layout_config.nfc_card.theme|default:'obsidian_black' }}">
       <input type="hidden" name="nfc_name" id="inputNfcName" value="">
       <input type="hidden" name="nfc_designation" id="inputNfcDesignation" value="">
-      <input type="hidden" name="nfc_foil" id="inputNfcFoil" value="gold">
+      <input type="hidden" name="nfc_foil" id="inputNfcFoil" value="{{ card.layout_config.nfc_card.foil|default:'gold' }}">
+      <input type="hidden" name="nfc_bg_color" id="inputNfcBgColor" value="{{ card.layout_config.nfc_card.bg_color|default:'' }}">
+      <input type="hidden" name="nfc_text_color" id="inputNfcTextColor" value="{{ card.layout_config.nfc_card.text_color|default:'' }}">
       <input type="hidden" name="nfc_website" id="inputNfcWebsite" value="">
       <input type="hidden" name="nfc_company_name" id="inputNfcCompanyName" value="">
       <input type="hidden" name="nfc_pass_tagline" id="inputNfcPassTagline" value="">
@@ -8731,10 +8733,12 @@
       window.currentCheckoutTitle = 'Personal Pro Digital Business Card';
 
       window.nfcCardState = {
-        theme: 'obsidian_black',
+        theme: '{{ card.layout_config.nfc_card.theme|default:"obsidian_black"|escapejs }}',
         name: '',
         designation: '',
-        foil: 'gold',
+        foil: '{{ card.layout_config.nfc_card.foil|default:"gold"|escapejs }}',
+        bgColor: '{{ card.layout_config.nfc_card.bg_color|default:""|escapejs }}',
+        textColor: '{{ card.layout_config.nfc_card.text_color|default:""|escapejs }}',
         website: 'www.qkbiz.in',
         companyName: '',
         passTagline: 'Qkbiz Smart Pass',
@@ -8926,6 +8930,8 @@
 
       window.selectNfcTheme = function(theme, el) {
         window.nfcCardState.theme = theme;
+        window.nfcCardState.bgColor = '';
+        if ($('nfcCustomBgHex')) $('nfcCustomBgHex').value = '';
         document.querySelectorAll('.nfc-theme-card').forEach(c => c.classList.remove('selected'));
         if (el) el.classList.add('selected');
         window.updateNfcCardPreview();
@@ -8933,9 +8939,79 @@
 
       window.selectNfcFoil = function(foil, el) {
         window.nfcCardState.foil = foil;
+        window.nfcCardState.textColor = '';
+        if ($('nfcCustomTextHex')) $('nfcCustomTextHex').value = '';
         document.querySelectorAll('.nfc-foil-dot').forEach(d => d.classList.remove('selected'));
         if (el) el.classList.add('selected');
         window.updateNfcCardPreview();
+      };
+
+      window.setNfcCustomBgColor = function(val) {
+        const colorVal = (val || '').trim();
+        window.nfcCardState.bgColor = colorVal;
+        if ($('nfcCustomBgHex') && $('nfcCustomBgHex').value !== colorVal) {
+          $('nfcCustomBgHex').value = colorVal;
+        }
+        if ($('nfcCustomBgPicker') && /^#[0-9A-Fa-f]{6}$/.test(colorVal)) {
+          $('nfcCustomBgPicker').value = colorVal;
+        }
+        if (colorVal) {
+          document.querySelectorAll('.nfc-theme-card').forEach(c => c.classList.remove('selected'));
+        }
+        window.updateNfcCardPreview();
+      };
+
+      window.setNfcCustomTextColor = function(val) {
+        const colorVal = (val || '').trim();
+        window.nfcCardState.textColor = colorVal;
+        if ($('nfcCustomTextHex') && $('nfcCustomTextHex').value !== colorVal) {
+          $('nfcCustomTextHex').value = colorVal;
+        }
+        if ($('nfcCustomTextPicker') && /^#[0-9A-Fa-f]{6}$/.test(colorVal)) {
+          $('nfcCustomTextPicker').value = colorVal;
+        }
+        if (colorVal) {
+          document.querySelectorAll('.nfc-foil-dot').forEach(d => d.classList.remove('selected'));
+        }
+        window.updateNfcCardPreview();
+      };
+
+      window.applyNfcCustomColors = function() {
+        const cardInner = $('nfcCardInner');
+        if (!cardInner) return;
+        const bg = (window.nfcCardState.bgColor || '').trim();
+        const txt = (window.nfcCardState.textColor || '').trim();
+
+        cardInner.querySelectorAll('.nfc-card-face').forEach(face => {
+          if (bg) {
+            face.style.setProperty('background', bg, 'important');
+          } else {
+            face.style.removeProperty('background');
+          }
+          if (txt) {
+            face.style.setProperty('color', txt, 'important');
+          } else {
+            face.style.removeProperty('color');
+          }
+        });
+
+        const textSelectors = [
+          '.nfc-holder-name', '.nfc-holder-role', '.nfc-wave-icon', '.nfc-wifi-icon',
+          '.nfc-card-brand', '.nfc-chip-spec', '.nfc-back-tagline',
+          '.nfc-back-biz-name', '.nfc-back-hint', '.nfc-back-website', '.nfc-back-badge'
+        ];
+        cardInner.querySelectorAll(textSelectors.join(',')).forEach(el => {
+          if (txt) {
+            el.style.setProperty('color', txt, 'important');
+          } else {
+            el.style.removeProperty('color');
+          }
+        });
+
+        if ($('nfcCustomBgHex') && $('nfcCustomBgHex').value !== bg) $('nfcCustomBgHex').value = bg;
+        if ($('nfcCustomBgPicker') && /^#[0-9A-Fa-f]{6}$/.test(bg)) $('nfcCustomBgPicker').value = bg;
+        if ($('nfcCustomTextHex') && $('nfcCustomTextHex').value !== txt) $('nfcCustomTextHex').value = txt;
+        if ($('nfcCustomTextPicker') && /^#[0-9A-Fa-f]{6}$/.test(txt)) $('nfcCustomTextPicker').value = txt;
       };
 
       window.updateNfcCardPreview = function() {
@@ -8974,6 +9050,13 @@
         const cardInner = $('nfcCardInner');
         if (cardInner) {
           cardInner.className = `nfc-flip-inner theme-${window.nfcCardState.theme} foil-${window.nfcCardState.foil} ${window.nfcCardState.isFlipped ? 'is-flipped' : ''}`;
+        }
+
+        if (typeof window.applyNfcCustomColors === 'function') {
+          window.applyNfcCustomColors();
+        }
+        if (typeof window.syncNfcHiddenInputs === 'function') {
+          window.syncNfcHiddenInputs();
         }
 
         // Apply saved positions
@@ -9260,6 +9343,8 @@
         if ($('inputNfcName')) $('inputNfcName').value = window.nfcCardState.name;
         if ($('inputNfcDesignation')) $('inputNfcDesignation').value = window.nfcCardState.designation;
         if ($('inputNfcFoil')) $('inputNfcFoil').value = window.nfcCardState.foil;
+        if ($('inputNfcBgColor')) $('inputNfcBgColor').value = window.nfcCardState.bgColor || '';
+        if ($('inputNfcTextColor')) $('inputNfcTextColor').value = window.nfcCardState.textColor || '';
         if ($('inputNfcWebsite')) $('inputNfcWebsite').value = window.nfcCardState.website;
         if ($('inputNfcCompanyName')) $('inputNfcCompanyName').value = window.nfcCardState.companyName;
         if ($('inputNfcPassTagline')) $('inputNfcPassTagline').value = window.nfcCardState.passTagline;
@@ -9925,6 +10010,33 @@
                 <button type="button" class="nfc-foil-dot foil-opt-white" onclick="window.selectNfcFoil('white', this)" title="Pure White"></button>
                 <button type="button" class="nfc-foil-dot foil-opt-cyan" onclick="window.selectNfcFoil('cyan', this)" title="Cyber Cyan"></button>
               </div>
+            </div>
+
+            <!-- Custom Card & Text Colors (Any Color Picker or Hex/Color Input) -->
+            <div class="nfc-control-group">
+              <label class="nfc-control-label">
+                <span>Custom Card &amp; Text Colors</span>
+                <span class="nfc-badge-mini">Any Color</span>
+              </label>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                <div class="nfc-input-field">
+                  <label for="nfcCustomBgHex">Card Background Color</label>
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <input type="color" id="nfcCustomBgPicker" value="#18191E" oninput="window.setNfcCustomBgColor(this.value)" title="Pick card background color" style="width:38px;height:36px;padding:2px;border-radius:8px;border:1.5px solid #D5D7DD;cursor:pointer;background:#fff;flex-shrink:0;">
+                    <input type="text" id="nfcCustomBgHex" placeholder="#18191E" oninput="window.setNfcCustomBgColor(this.value)" style="flex:1;min-width:0;padding:8px 10px;border-radius:8px;border:1.5px solid #D5D7DD;font-size:12.5px;font-family:monospace;">
+                    <button type="button" class="btn-nfc-tool" onclick="window.setNfcCustomBgColor('')" title="Reset card color" style="padding:7px 9px;">Reset</button>
+                  </div>
+                </div>
+                <div class="nfc-input-field">
+                  <label for="nfcCustomTextHex">Text &amp; Icon Color</label>
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <input type="color" id="nfcCustomTextPicker" value="#F59E0B" oninput="window.setNfcCustomTextColor(this.value)" title="Pick text color" style="width:38px;height:36px;padding:2px;border-radius:8px;border:1.5px solid #D5D7DD;cursor:pointer;background:#fff;flex-shrink:0;">
+                    <input type="text" id="nfcCustomTextHex" placeholder="#F59E0B" oninput="window.setNfcCustomTextColor(this.value)" style="flex:1;min-width:0;padding:8px 10px;border-radius:8px;border:1.5px solid #D5D7DD;font-size:12.5px;font-family:monospace;">
+                    <button type="button" class="btn-nfc-tool" onclick="window.setNfcCustomTextColor('')" title="Reset text color" style="padding:7px 9px;">Reset</button>
+                  </div>
+                </div>
+              </div>
+              <p class="nfc-field-help" style="margin-top:8px;">Pick any color visually or type any hex code (e.g. <code>#0F172A</code>) or color name (e.g. <code>navy</code>, <code>crimson</code>).</p>
             </div>
           </div>
 
