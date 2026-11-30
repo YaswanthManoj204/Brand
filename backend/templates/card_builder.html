@@ -3713,7 +3713,6 @@
       <ul>
         <li><a href="{% url 'landing' %}">Home</a></li>
         <li><a href="{% url 'card_builder' %}" aria-current="page">Business Card</a></li>
-        <li><a href="{% url 'card_list' %}">My Cards</a></li>
       </ul>
       <div style="display:flex;align-items:center;gap:10px;">
         {% if user.is_authenticated %}
@@ -6292,7 +6291,6 @@
               ${cap.image ? `<img src="${cap.image}" alt="${titleVal}">` : `<span>${numStr}</span>`}
             </div>
             ${titleVal ? `<h3>${titleVal}</h3>` : ''}
-            ${descVal ? `<p>${descVal.slice(0, 60)}</p>` : ''}
           `;
           carousel.appendChild(card);
         });

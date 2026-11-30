@@ -286,16 +286,16 @@ def get_card_subdomain_url(card_or_slug, request=None):
                     return f"{scheme}://{host_header}/card/{slug}/"
 
             # 2. IP addresses (AWS EC2 public IP, LAN IP, etc.):
-            # Use nip.io wildcard DNS so <slug>.<ip>.nip.io works both as a real subdomain & in browsers!
+            # Direct /card/<slug>/ path guarantees 100% reachability in browsers & QR scanners without third-party DNS!
             if re.match(r'^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$', raw_host):
                 if raw_host in ('127.0.0.1', '0.0.0.0'):
                     return f"http://{slug}.localhost{port_str}/"
-                return f"{scheme}://{slug}.{raw_host}.nip.io{port_str}/"
+                return f"{scheme}://{host_header}/card/{slug}/"
 
-            # 2b. Already on a nip.io / sslip.io IP subdomain host
+            # 2b. If accessed via a nip.io / sslip.io IP subdomain host, still support it cleanly
             nip_match = re.search(r'(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})\.(nip|sslip|xip)\.io$', raw_host)
             if nip_match:
-                return f"{scheme}://{slug}.{nip_match.group(1)}.{nip_match.group(2)}.io{port_str}/"
+                return f"{scheme}://{nip_match.group(1)}{port_str}/card/{slug}/"
 
             # 3. Localhost desktop dev
             if raw_host in ('localhost', 'testserver') or raw_host.endswith('.localhost'):
@@ -377,13 +377,13 @@ def get_qr_target_url(card_or_slug, request=None):
                     if lan_ip and not lan_ip.startswith(('172.', '10.')):
                         return f"http://{lan_ip}{port}/card/{slug}/"
                     return f"http://{slug}.localhost{port}/"
-                # For all other IPs (public AWS IP, LAN IP), use <slug>.<ip>.nip.io so subdomain + QR both work!
-                return f"{scheme}://{slug}.{raw_host}.nip.io{port_str}/"
+                # For all other IPs (public AWS IP, LAN IP), use direct /card/<slug>/ path for 100% reliability:
+                return f"{scheme}://{host_header}/card/{slug}/"
 
-            # 2b. Already on a nip.io / sslip.io IP subdomain host
+            # 2b. If accessed via a nip.io / sslip.io IP subdomain host
             nip_match = re.search(r'(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})\.(nip|sslip|xip)\.io$', raw_host)
             if nip_match:
-                return f"{scheme}://{slug}.{nip_match.group(1)}.{nip_match.group(2)}.io{port_str}/"
+                return f"{scheme}://{nip_match.group(1)}{port_str}/card/{slug}/"
 
             # 3. Localhost on dev machine
             if raw_host in ('localhost', 'testserver') or raw_host.endswith('.localhost'):
