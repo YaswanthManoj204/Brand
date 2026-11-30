@@ -286,11 +286,16 @@ def get_card_subdomain_url(card_or_slug, request=None):
                     return f"{scheme}://{host_header}/card/{slug}/"
 
             # 2. IP addresses (AWS EC2 public IP, LAN IP, etc.):
-            # Subdomains DO NOT work on IP addresses! Always use direct /card/<slug>/ path!
+            # Use nip.io wildcard DNS so <slug>.<ip>.nip.io works both as a real subdomain & in browsers!
             if re.match(r'^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$', raw_host):
                 if raw_host in ('127.0.0.1', '0.0.0.0'):
                     return f"http://{slug}.localhost{port_str}/"
-                return f"{scheme}://{host_header}/card/{slug}/"
+                return f"{scheme}://{slug}.{raw_host}.nip.io{port_str}/"
+
+            # 2b. Already on a nip.io / sslip.io IP subdomain host
+            nip_match = re.search(r'(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})\.(nip|sslip|xip)\.io$', raw_host)
+            if nip_match:
+                return f"{scheme}://{slug}.{nip_match.group(1)}.{nip_match.group(2)}.io{port_str}/"
 
             # 3. Localhost desktop dev
             if raw_host in ('localhost', 'testserver') or raw_host.endswith('.localhost'):
@@ -372,8 +377,13 @@ def get_qr_target_url(card_or_slug, request=None):
                     if lan_ip and not lan_ip.startswith(('172.', '10.')):
                         return f"http://{lan_ip}{port}/card/{slug}/"
                     return f"http://{slug}.localhost{port}/"
-                # For all other IPs (public IP, AWS IP, LAN IP), use host_header directly:
-                return f"{scheme}://{host_header}/card/{slug}/"
+                # For all other IPs (public AWS IP, LAN IP), use <slug>.<ip>.nip.io so subdomain + QR both work!
+                return f"{scheme}://{slug}.{raw_host}.nip.io{port_str}/"
+
+            # 2b. Already on a nip.io / sslip.io IP subdomain host
+            nip_match = re.search(r'(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})\.(nip|sslip|xip)\.io$', raw_host)
+            if nip_match:
+                return f"{scheme}://{slug}.{nip_match.group(1)}.{nip_match.group(2)}.io{port_str}/"
 
             # 3. Localhost on dev machine
             if raw_host in ('localhost', 'testserver') or raw_host.endswith('.localhost'):
@@ -2099,12 +2109,39 @@ def card_list(request):
 def card_preview(request, card_id):
     """
     Presents the generated Business Card inside an interactive mobile preview device frame
-    with share links, Python-generated QR code, and actions.
+    with share links, Python-generated QR code, subdomain editor, and actions.
     """
     import time
+    from apps.domains.middleware import RESERVED_SUBDOMAINS
     card = get_object_or_404(BusinessCard, card_id=card_id)
+
+    if request.method == 'POST' and request.POST.get('action') == 'update_subdomain':
+        can_edit = request.user.is_authenticated and (
+            card.user == request.user
+            or request.user.is_superuser
+            or request.user.is_staff
+            or (card.user and UserPlan.objects.filter(user=card.user, enterprise_parent=request.user).exists())
+        )
+        if not can_edit:
+            messages.error(request, 'You do not have permission to edit this card subdomain.')
+            return redirect('card_preview', card_id=card.card_id)
+
+        raw_sub = (request.POST.get('new_subdomain') or '').strip().lower()
+        new_slug = slugify(raw_sub)
+        if not new_slug or len(new_slug) < 2:
+            messages.error(request, 'Subdomain must be at least 2 characters (letters, numbers, and hyphens only).')
+        elif new_slug in RESERVED_SUBDOMAINS:
+            messages.error(request, f'"{new_slug}" is a reserved system name. Please choose another subdomain.')
+        elif BusinessCard.objects.filter(slug__iexact=new_slug).exclude(pk=card.pk).exists():
+            messages.error(request, f'The subdomain "{new_slug}" is already taken. Please choose another.')
+        else:
+            card.slug = new_slug
+            card.save(update_fields=['slug'])
+            messages.success(request, f'Subdomain updated to "{new_slug}"! Your shareable link and QR code have been regenerated.')
+        return redirect('card_preview', card_id=card.card_id)
+
     standalone_path = reverse('card_standalone', kwargs={'slug': card.slug})
-    share_url = get_shareable_url(request, standalone_path)
+    share_url = get_shareable_url(request, standalone_path, card=card)
     qr_target_url = get_qr_target_url(card, request=request)
     qr_data_uri = generate_qr_code_base64(qr_target_url)
     card_subdomain_url = get_card_subdomain_url(card, request=request)
