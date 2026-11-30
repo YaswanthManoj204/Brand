@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 
-{% block title %}Preview: {{ card.business_name }} - Digital Business Card{% endblock %}
+{% block title %}Preview: {{ card.business_name }} - Smart Business Card{% endblock %}
 
 {% block content %}
 <div class="container py-5">
@@ -177,7 +177,7 @@
                         <div class="fw-bold" style="font-size:14px;"><i class="bi bi-broadcast me-1"></i> Ready to send your NFC card to print?</div>
                         <div style="font-size:12px;opacity:0.9;">Your NFC artwork is in draft mode. Click Publish to lock the physical design and dispatch it to our laser engraving queue.</div>
                     </div>
-                    <a href="{% url 'card_publish_nfc' card_id=card.card_id %}" onclick="return confirm('Ready to publish?\n\nOnce published, your physical NFC card design will be locked and sent directly to our laser printing and encoding team for manufacturing & shipping.\n\nYou will still be able to edit and update your digital business card anytime for free.\n\nProceed?');" class="btn btn-sm btn-light fw-bold text-primary rounded-pill px-3 py-1.5 shadow-sm">
+                    <a href="{% url 'card_publish_nfc' card_id=card.card_id %}" onclick="return confirm('Ready to publish?\n\nOnce published, your physical NFC card design will be locked and sent directly to our laser printing and encoding team for manufacturing & shipping.\n\nYou will still be able to edit and update your smart business card anytime for free.\n\nProceed?');" class="btn btn-sm btn-light fw-bold text-primary rounded-pill px-3 py-1.5 shadow-sm">
                         <i class="bi bi-send-check-fill me-1"></i> Publish NFC for Printing
                     </a>
                 </div>

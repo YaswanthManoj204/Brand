@@ -6,7 +6,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <title>Build your digital business card – Qkbiz</title>
+  <title>Build your smart business card – Qkbiz</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
@@ -2368,6 +2368,62 @@
         width: 100% !important;
       }
 
+      /* Mobile Live Preview Floating Button & Popup Overlay */
+      .mobile-preview-fab {
+        display: inline-flex !important;
+        align-items: center;
+        gap: 8px;
+        position: fixed;
+        right: 16px;
+        bottom: 18px;
+        z-index: 950;
+        background: #15254E;
+        color: #fff;
+        border: 2px solid rgba(255, 255, 255, 0.25);
+        border-radius: 999px;
+        padding: 12px 20px;
+        font-family: var(--f);
+        font-size: 14px;
+        font-weight: 700;
+        box-shadow: 0 10px 26px rgba(21, 37, 78, 0.42);
+        cursor: pointer;
+      }
+      .stage.mobile-preview-popup {
+        position: fixed !important;
+        inset: 0 !important;
+        z-index: 9999 !important;
+        background: rgba(15, 23, 42, 0.90) !important;
+        backdrop-filter: blur(6px);
+        border-radius: 0 !important;
+        margin: 0 !important;
+        padding: 64px 14px 28px !important;
+        overflow-y: auto !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        width: 100vw !important;
+        max-width: 100vw !important;
+        height: 100vh !important;
+      }
+      .btn-close-mobile-preview {
+        position: fixed;
+        top: 14px;
+        right: 16px;
+        z-index: 10002;
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
+        border: 0;
+        background: #ffffff;
+        color: #0F172A;
+        font-size: 20px;
+        font-weight: 800;
+        display: none;
+        place-items: center;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+        cursor: pointer;
+      }
+
       .font-select-control {
         width: 100% !important;
         max-width: 100% !important;
@@ -3693,9 +3749,9 @@
 
     <div id="introCardHeading">
       {% if is_edit %}
-      <h1>Edit Digital Business Card. <b>Updating {{ card.business_name|default:"Card" }}</b></h1>
+      <h1>Edit Smart Business Card. <b>Updating {{ card.business_name|default:"Card" }}</b></h1>
       {% else %}
-      <h1>Build your digital business card. <b>Fill in your details and watch it take shape on the right.</b></h1>
+      <h1>Build your smart business card. <b>Fill in your details and watch it take shape on the right.</b></h1>
       {% endif %}
       <div class="steps" aria-label="Progress" id="builderStepsNav">
         <span class="step-tab on" id="stepTabDetails" onclick="switchMainTab('details')" style="cursor:pointer;" aria-current="step"><i>1</i>Business details</span>
@@ -3795,7 +3851,7 @@
           <h2><b style="--c:var(--blue)"></b>Layout</h2>
           <span style="font-size:12.5px;font-weight:600;color:var(--mute);" id="currentLayoutLabel">Cover Hero</span>
         </div>
-        <p>Choose from 4 layout templates and toggle assets to customize your card structure.</p>
+        <p>Choose from 5 layout templates and toggle assets to customize your card structure.</p>
 
         <div class="layout-carousel-outer">
           <div class="layout-carousel-track" id="layoutCarouselTrack">
@@ -3875,6 +3931,26 @@
                 </div>
               </div>
               <span class="wf-title">Classic Centered</span>
+            </div>
+
+            <!-- Layout 5: Sharp Square (All Square Edges) -->
+            <div class="layout-card-wireframe" data-layout="layout-sharp-square"
+              onclick="selectCardLayout('layout-sharp-square', this)">
+              <div class="wf-preview" style="border-radius:0;">
+                <div class="wf-header-hero" style="height:34px;border-radius:0;">
+                  <div class="wf-image-icon" style="border-radius:0;"><i class="bi bi-image"></i></div>
+                </div>
+                <div style="display:flex;align-items:flex-end;justify-content:space-between;padding:0 6px;margin-top:-14px;position:relative;z-index:2;">
+                  <div class="wf-avatar-circle" style="width:20px;height:20px;border:1.5px solid #fff;border-radius:0;"></div>
+                  <div style="background:var(--blue);color:#fff;border-radius:0;padding:1px 4px;font-size:6px;font-weight:700;display:inline-flex;align-items:center;gap:2px;"><i class="bi bi-buildings" style="font-size:5px;"></i> LOGO</div>
+                </div>
+                <div class="wf-lines" style="padding:4px 6px;">
+                  <div class="wf-line" style="width:70%;border-radius:0;"></div>
+                  <div class="wf-line" style="width:45%;border-radius:0;"></div>
+                  <div class="wf-line" style="width:30%;border-radius:0;"></div>
+                </div>
+              </div>
+              <span class="wf-title">Sharp Square</span>
             </div>
           </div>
 
@@ -4031,7 +4107,7 @@
       <!-- 2B. Featured Video (Home Tab - Directly Above Capabilities - Screenshot 3 Inspiration) -->
       <section class="sec" id="formSecVideo">
         <h2><b style="--c:var(--red, #EF4444)"></b>Featured Video (Home Tab)</h2>
-        <p>Embed an interactive YouTube video directly above Capabilities on your digital business card. Visitors can tap to play with video right inside the card.</p>
+        <p>Embed an interactive YouTube video directly above Capabilities on your smart business card. Visitors can tap to play with video right inside the card.</p>
         <div class="g">
           <div class="s6">
             <label for="youtube_video_url">YouTube Video URL</label>
@@ -4864,7 +4940,7 @@
             NFC Physical Card Sent to Production &amp; Locked
           </h5>
           <p style="margin:0;font-size:12.5px;color:#15803D;">
-            Your physical NFC card design has been published and sent to our printing and chip encoding team. The physical artwork is locked for production. <strong>You can still update your digital business card anytime for free!</strong>
+            Your physical NFC card design has been published and sent to our printing and chip encoding team. The physical artwork is locked for production. <strong>You can still update your smart business card anytime for free!</strong>
           </p>
         </div>
       </div>
@@ -4878,7 +4954,7 @@
             Physical NFC Card Paid · Design Draft Mode
           </h5>
           <p style="margin:0;font-size:12.5px;color:#1D4ED8;">
-            You can customize your physical NFC card artwork and edit your digital business card as much as you like. When your design is final, click <strong>Publish &amp; Send NFC for Printing</strong> below. Once published, your NFC design will be locked and sent to our printing queue, while your digital business card remains editable anytime.
+            You can customize your physical NFC card artwork and edit your smart business card as much as you like. When your design is final, click <strong>Publish &amp; Send NFC for Printing</strong> below. Once published, your NFC design will be locked and sent to our printing queue, while your smart business card remains editable anytime.
           </p>
         </div>
       </div>
@@ -5031,7 +5107,7 @@
               </span>
               <span style="background:#DCFCE7;color:#166534;font-weight:700;font-size:11px;padding:2px 8px;border-radius:6px;">PRE-PAID (FREE)</span>
             </div>
-            <h3 style="font-size:17px;font-weight:800;color:var(--ink);margin:0 0 6px;">Digital Business Card</h3>
+            <h3 style="font-size:17px;font-weight:800;color:var(--ink);margin:0 0 6px;">Smart Business Card</h3>
             <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:10px;">
               <span style="font-size:26px;font-weight:800;color:#0284C7;">₹0</span>
               <span style="font-size:12.5px;color:var(--mute);">/ covered by company</span>
@@ -5135,7 +5211,7 @@
               </span>
               <span style="font-size:12.5px;color:var(--mute);">Yearly</span>
             </div>
-            <h3 style="font-size:17px;font-weight:800;color:var(--ink);margin:0 0 6px;">Digital Business Card</h3>
+            <h3 style="font-size:17px;font-weight:800;color:var(--ink);margin:0 0 6px;">Smart Business Card</h3>
             <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:10px;">
               <span style="font-size:26px;font-weight:800;color:var(--ink);">₹{{ pricing.personal_digital_price|default:999 }}</span>
               <span style="font-size:11px;font-weight:700;color:#2563EB;background:#EFF6FF;border:1px solid #BFDBFE;padding:1px 6px;border-radius:4px;">+ GST</span>
@@ -5187,14 +5263,23 @@
       {% endif %}
     </form>
 
+    <!-- Mobile Floating Button to Open Live Preview Popup -->
+    <button type="button" id="btnOpenMobilePreview" class="mobile-preview-fab" style="display:none;" onclick="window.openMobilePreviewPopup()">
+      <i class="bi bi-eye-fill"></i>
+      <span>Live Preview</span>
+    </button>
+
     <!-- Right Side: Live Phone Mockup Preview -->
     <aside class="aside" aria-label="Live preview">
       <div class="stage" id="stage">
+        <button type="button" id="btnCloseMobilePreview" class="btn-close-mobile-preview" style="display:none;" onclick="window.closeMobilePreviewPopup()" aria-label="Close live preview">
+          <i class="bi bi-x-lg"></i>
+        </button>
         <span class="cap">Live interactive preview</span>
         <div class="phone-wrapper">
           <div class="phone-notch"></div>
           <div class="phone-viewport" id="previewViewport">
-            <!-- Digital Business Card Snippet -->
+            <!-- Smart Business Card Snippet -->
             {% include 'card_content_snippet.html' %}
           </div>
         </div>
@@ -5366,7 +5451,7 @@
         <span style="font-size:14px;color:#64748B;font-weight:600;">Pull content from:</span>
         <button type="button" class="btn-pull-current-card" id="btnPullCurrentCard"
           onclick="pullContentFromCurrentCard(true)"
-          title="Fetch and sync latest details from your digital business card">
+          title="Fetch and sync latest details from your smart business card">
           <i class="bi bi-arrow-repeat"></i> <span id="walletPullName">Current Card</span>
         </button>
         <span class="pull-card-badge" id="pullCardBadge"><i class="bi bi-check2-circle"></i> Synced with Card</span>
@@ -6193,20 +6278,21 @@
           const card = document.createElement('article');
           card.className = 'capability-item';
           card.setAttribute('onclick', 'openDetailModal(this)');
-          card.setAttribute('data-title', cap.title || `Capability #${idx + 1}`);
+          const titleVal = (cap.title || '').trim();
+          const descVal = (cap.description || '').trim();
+          card.setAttribute('data-title', titleVal);
           card.setAttribute('data-image', cap.image || '');
-          card.setAttribute('data-desc', cap.description || 'Details for this service/capability.');
+          card.setAttribute('data-desc', descVal);
 
           const gradClass = gradClasses[idx % gradClasses.length];
-          const titleDisplay = cap.title.trim() || `Capability #${idx + 1}`;
           const numStr = String(idx + 1).padStart(2, '0');
 
           card.innerHTML = `
             <div class="capability-image ${gradClass}">
-              ${cap.image ? `<img src="${cap.image}" alt="${titleDisplay}">` : `<span>${numStr}</span>`}
+              ${cap.image ? `<img src="${cap.image}" alt="${titleVal}">` : `<span>${numStr}</span>`}
             </div>
-            <h3>${titleDisplay}</h3>
-            <p>${(cap.description || 'Creative solutions, strategy and thoughtful execution.').slice(0, 60)}</p>
+            ${titleVal ? `<h3>${titleVal}</h3>` : ''}
+            ${descVal ? `<p>${descVal.slice(0, 60)}</p>` : ''}
           `;
           carousel.appendChild(card);
         });
@@ -6334,19 +6420,20 @@
           const card = document.createElement('article');
           card.className = 'capability-item';
           card.setAttribute('onclick', 'openDetailModal(this)');
-          card.setAttribute('data-title', brand.title || `Brand #${idx + 1}`);
+          const titleVal = (brand.title || '').trim();
+          const descVal = (brand.description || '').trim();
+          card.setAttribute('data-title', titleVal);
           card.setAttribute('data-image', brand.image || '');
-          card.setAttribute('data-desc', brand.description || 'A trusted venture and partner brand.');
+          card.setAttribute('data-desc', descVal);
 
           const gradClass = gradClasses[idx % gradClasses.length];
-          const titleDisplay = brand.title.trim() || `Brand #${idx + 1}`;
           const numStr = String(idx + 1).padStart(2, '0');
 
           card.innerHTML = `
             <div class="capability-image ${gradClass}">
-              ${brand.image ? `<img src="${brand.image}" alt="${titleDisplay}">` : `<span>${numStr}</span>`}
+              ${brand.image ? `<img src="${brand.image}" alt="${titleVal}">` : `<span>${numStr}</span>`}
             </div>
-            <h3>${titleDisplay}</h3>
+            ${titleVal ? `<h3>${titleVal}</h3>` : ''}
           `;
           carousel.appendChild(card);
         });
@@ -6512,8 +6599,8 @@
           card.className = 'capability-item banner-slide-item';
           card.setAttribute('onclick', 'openDetailModal(this)');
           card.setAttribute('data-modal-mode', 'image');
-          const titleDisplay = (bItem.title || '').trim() || `Banner ${String(idx + 1).padStart(2, '0')}`;
-          card.setAttribute('data-title', titleDisplay);
+          const titleVal = (bItem.title || '').trim();
+          card.setAttribute('data-title', titleVal);
           card.setAttribute('data-image', bItem.image || '');
           card.setAttribute('data-link', bItem.link || '');
           card.setAttribute('data-desc', '');
@@ -6523,9 +6610,9 @@
 
           card.innerHTML = `
             <div class="capability-image banner-aspect ${gradClass}">
-              ${bItem.image ? `<img src="${bItem.image}" alt="${titleDisplay}">` : `<span>${numStr}</span>`}
+              ${bItem.image ? `<img src="${bItem.image}" alt="${titleVal}">` : `<span>${numStr}</span>`}
             </div>
-            ${bItem.title ? `<h3>${titleDisplay}</h3>` : ''}
+            ${titleVal ? `<h3>${titleVal}</h3>` : ''}
           `;
           carousel.appendChild(card);
         });
@@ -6647,8 +6734,8 @@
           card.className = 'capability-item';
           card.setAttribute('onclick', 'openDetailModal(this)');
           card.setAttribute('data-modal-mode', 'image');
-          const titleDisplay = (imgItem.title || '').trim() || `Image ${String(idx + 1).padStart(2, '0')}`;
-          card.setAttribute('data-title', titleDisplay);
+          const titleVal = (imgItem.title || '').trim();
+          card.setAttribute('data-title', titleVal);
           card.setAttribute('data-image', imgItem.image || '');
           card.setAttribute('data-desc', '');
 
@@ -6657,9 +6744,9 @@
 
           card.innerHTML = `
             <div class="capability-image ${gradClass}">
-              ${imgItem.image ? `<img src="${imgItem.image}" alt="${titleDisplay}">` : `<span>${numStr}</span>`}
+              ${imgItem.image ? `<img src="${imgItem.image}" alt="${titleVal}">` : `<span>${numStr}</span>`}
             </div>
-            <h3>${titleDisplay}</h3>
+            ${titleVal ? `<h3>${titleVal}</h3>` : ''}
           `;
           carousel.appendChild(card);
         });
@@ -7365,14 +7452,15 @@
           'layout-classic': 'Classic Centered',
           'layout-cover-hero': 'Cover Hero',
           'layout-dual-executive': 'Dual Executive',
-          'layout-banner-portrait': 'Banner & Portrait'
+          'layout-banner-portrait': 'Banner & Portrait',
+          'layout-sharp-square': 'Sharp Square'
         };
         const lbl = $('currentLayoutLabel');
         if (lbl) lbl.textContent = labelMap[layoutKey] || 'Classic Centered';
 
         const cardWrapper = $('cardThemeWrapper');
         if (cardWrapper) {
-          const allLayouts = ['layout-classic', 'layout-cover-hero', 'layout-dual-executive', 'layout-banner-portrait'];
+          const allLayouts = ['layout-classic', 'layout-cover-hero', 'layout-dual-executive', 'layout-banner-portrait', 'layout-sharp-square'];
           allLayouts.forEach(cls => cardWrapper.classList.remove(cls));
           cardWrapper.classList.add(layoutKey);
         }
@@ -8730,7 +8818,7 @@
       window.personalDigitalPrice = {{ pricing.personal_digital_price|default:999 }};
       window.personalNfcPrice = {{ pricing.personal_nfc_price|default:999 }};
       window.currentCheckoutAmount = window.personalDigitalPrice;
-      window.currentCheckoutTitle = 'Personal Pro Digital Business Card';
+      window.currentCheckoutTitle = 'Personal Pro Smart Business Card';
 
       window.nfcCardState = {
         theme: '{{ card.layout_config.nfc_card.theme|default:"obsidian_black"|escapejs }}',
@@ -8763,7 +8851,7 @@
       window.cardShareUrl = "{{ share_url|default:'' }}";
 
       window.confirmPublishNfc = function(e) {
-        const ok = confirm("Ready to publish your custom NFC card?\n\nOnce published, your physical NFC card artwork will be locked and sent directly to our laser printing and chip encoding team for physical manufacturing & doorstep shipping.\n\nYou will still be able to edit and update your digital business card anytime for free.\n\nProceed to publish?");
+        const ok = confirm("Ready to publish your custom NFC card?\n\nOnce published, your physical NFC card artwork will be locked and sent directly to our laser printing and chip encoding team for physical manufacturing & doorstep shipping.\n\nYou will still be able to edit and update your smart business card anytime for free.\n\nProceed to publish?");
         if (!ok) {
           if (e && e.preventDefault) e.preventDefault();
           return false;
@@ -8777,7 +8865,7 @@
         const liveSlug = window.cardSlug || ($('settingsCustomDomain')?.value || '').replace(/\.brandnest\.me/g, '').trim() || ($('business_name')?.value || '').toLowerCase().replace(/[^a-z0-9_-]/g, '-');
         const cardUrl = window.cardShareUrl || (window.location.origin + '/card/' + (liveSlug ? encodeURIComponent(liveSlug) + '/' : ''));
         const qrUrl = (window.cardSlug ? ('/card/' + encodeURIComponent(window.cardSlug) + '/qr.png') : ($('walletQrImg')?.src || ''));
-        alert(`${platformName} Pass Ready!\n\nYour pass is synchronized with your live business card:\n${cardUrl}\n\nWhen added to ${platformName}, scanning this pass instantly opens your digital business card.`);
+        alert(`${platformName} Pass Ready!\n\nYour pass is synchronized with your live business card:\n${cardUrl}\n\nWhen added to ${platformName}, scanning this pass instantly opens your smart business card.`);
       };
 
       // Trigger Razorpay for Digital Card Only (₹499) or Free generation for enterprise
@@ -8798,7 +8886,7 @@
           return;
         }
         window.currentCheckoutAmount = window.personalDigitalPrice;
-        window.currentCheckoutTitle = 'Personal Pro Digital Business Card';
+        window.currentCheckoutTitle = 'Personal Pro Smart Business Card';
         window.triggerRazorpayPaymentGateway(e);
       };
 
@@ -8824,7 +8912,7 @@
         if (e && e.preventDefault) e.preventDefault();
 
         if (window.isNfcLocked) {
-          alert("Your physical NFC card design has already been published and sent to our production line.\n\nThe physical artwork is locked for printing & doorstep shipping. You can still update your digital business card anytime!");
+          alert("Your physical NFC card design has already been published and sent to our production line.\n\nThe physical artwork is locked for printing & doorstep shipping. You can still update your smart business card anytime!");
           return false;
         }
 
@@ -9427,7 +9515,7 @@
           modal.setAttribute('aria-hidden', 'false');
 
           const amt = window.currentCheckoutAmount || window.personalDigitalPrice || 499;
-          const title = window.currentCheckoutTitle || 'Personal Pro Digital Business Card';
+          const title = window.currentCheckoutTitle || 'Personal Pro Smart Business Card';
 
           if ($('rzpPriceDisplay')) $('rzpPriceDisplay').textContent = amt + '.00';
           if ($('rzpProductDesc')) $('rzpProductDesc').textContent = title;
@@ -9626,6 +9714,26 @@
         toggleAssetVisibility('banner', false);
         {% endif %}
       {% endif %}
+
+      window.openMobilePreviewPopup = function() {
+        const stage = document.getElementById('stage');
+        const closeBtn = document.getElementById('btnCloseMobilePreview');
+        if (stage) {
+          stage.classList.add('mobile-preview-popup');
+          if (closeBtn) closeBtn.style.display = 'grid';
+          document.body.style.overflow = 'hidden';
+        }
+      };
+
+      window.closeMobilePreviewPopup = function() {
+        const stage = document.getElementById('stage');
+        const closeBtn = document.getElementById('btnCloseMobilePreview');
+        if (stage) {
+          stage.classList.remove('mobile-preview-popup');
+          if (closeBtn) closeBtn.style.display = 'none';
+          document.body.style.overflow = '';
+        }
+      };
 
       const savedThemeColor = "{{ card.theme_color|default:'' }}";
       if (savedThemeColor) {
@@ -9880,7 +9988,7 @@
                   <button type="button" class="btn-nfc-tool" onclick="window.triggerNfcLogoUpload()" title="Upload any custom PNG, JPG or SVG logo for this card">
                     <i class="bi bi-cloud-arrow-up-fill text-primary"></i> Upload Custom Logo
                   </button>
-                  <button type="button" class="btn-nfc-tool" onclick="window.useMainCardLogoForNfc()" title="Use company logo from the digital business card">
+                  <button type="button" class="btn-nfc-tool" onclick="window.useMainCardLogoForNfc()" title="Use company logo from the smart business card">
                     <i class="bi bi-arrow-repeat text-info"></i> Use Business Logo
                   </button>
                   <button type="button" class="btn-nfc-tool" onclick="window.setNfcLogoMonogram()" title="Switch to clean letter monogram box">
@@ -10044,7 +10152,7 @@
           <div class="nfc-order-summary">
             {% if enterprise_quota.is_enterprise and enterprise_quota.has_nfc %}
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:12.5px;color:#64748B;">
-              <span>Corporate Digital Business Card</span>
+              <span>Corporate Smart Business Card</span>
               <span style="font-weight:600;color:#10B981;">Pre-paid (₹0.00)</span>
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12.5px;color:#64748B;">
@@ -10062,7 +10170,7 @@
             </div>
             {% elif is_edit and card.layout_config.nfc_card and card.layout_config.nfc_card.ordered %}
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:12.5px;color:#64748B;">
-              <span>Personal Digital Business Card</span>
+              <span>Personal Smart Business Card</span>
               <span style="font-weight:600;color:#10B981;">Paid (₹0.00)</span>
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12.5px;color:#64748B;">
@@ -10080,7 +10188,7 @@
             </div>
             {% elif is_edit and not card.layout_config.nfc_card.ordered %}
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:12.5px;color:#64748B;">
-              <span>Personal Digital Business Card</span>
+              <span>Personal Smart Business Card</span>
               <span style="font-weight:600;color:#10B981;">Already Active &amp; Paid (₹0.00)</span>
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12.5px;color:#64748B;">
@@ -10098,7 +10206,7 @@
             </div>
             {% else %}
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:12.5px;color:#64748B;">
-              <span>Digital Business Card</span>
+              <span>Smart Business Card</span>
               <span style="font-weight:600;color:#0F172A;">₹{{ pricing.personal_digital_price|default:499 }}.00</span>
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12.5px;color:#64748B;">
@@ -10150,7 +10258,7 @@
           </div>
           <div class="rzp-merchant-info">
             <h3 class="rzp-merchant-name">Qkbiz Technologies</h3>
-            <p class="rzp-product-desc" id="rzpProductDesc">Personal Pro Digital Business Card · Yearly Renewable</p>
+            <p class="rzp-product-desc" id="rzpProductDesc">Personal Pro Smart Business Card · Yearly Renewable</p>
           </div>
         </div>
         <div class="rzp-header-right">
@@ -10360,7 +10468,7 @@
           </div>
           <h3 id="rzpSuccessHeading">Payment of ₹{{ pricing.personal_digital_price|default:499 }}.00 Successful!</h3>
           <p class="rzp-tid-label">Transaction ID: <code id="rzpTxnIdDisplay">pay_demo_success</code></p>
-          <p class="rzp-success-note">Generating your digital business card and redirecting to preview...</p>
+          <p class="rzp-success-note">Generating your smart business card and redirecting to preview...</p>
         </div>
       </div>
     </div>

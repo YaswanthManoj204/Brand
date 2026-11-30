@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <title>{% if card.layout_config.settings and card.layout_config.settings.meta_title %}{{ card.layout_config.settings.meta_title }}{% else %}{{ card.business_name }} - Digital Business Card{% endif %}</title>
+    <title>{% if card.layout_config.settings and card.layout_config.settings.meta_title %}{{ card.layout_config.settings.meta_title }}{% else %}{{ card.business_name }} - Smart Business Card{% endif %}</title>
     {% if card.layout_config.settings and card.layout_config.settings.meta_description %}
     <meta name="description" content="{{ card.layout_config.settings.meta_description }}">
     {% endif %}
@@ -99,7 +99,7 @@
                 <i class="bi bi-shield-lock-fill"></i>
             </div>
             <h4 class="fw-bold mb-2 text-white">Protected Card</h4>
-            <p class="text-secondary small mb-4">Please enter the access password to view this digital business card.</p>
+            <p class="text-secondary small mb-4">Please enter the access password to view this smart business card.</p>
             <form onsubmit="handlePasswordUnlock(event)">
                 <div class="mb-3">
                     <input type="password" id="unlockPassInput" class="form-control bg-dark border-secondary text-white rounded-3 py-2 text-center" placeholder="Enter password" required>

@@ -15,12 +15,12 @@ def send_employee_invitation_email(employee_name, employee_email, employee_role,
     if not employee_email:
         return {'success': False, 'error': 'No employee email address provided'}
 
-    subject = f"Welcome to {company_name}! Your Official Digital Business Card Setup"
+    subject = f"Welcome to {company_name}! Your Official Smart Business Card Setup"
     nfc_highlight = " + Smart Contactless NFC Card" if has_nfc else ""
 
     plain_message = f"""Hello {employee_name or 'Team Member'},
 
-You have been invited by {company_name} to create your official digital business card{nfc_highlight}!
+You have been invited by {company_name} to create your official smart business card{nfc_highlight}!
 
 Your card slot has been 100% pre-paid by {company_name}. You can log in, customize your details, and activate your card for ₹0 (Free).
 
@@ -69,7 +69,7 @@ support@qkbiz.in | https://qkbiz.in
     <div class="header">
       <span class="badge">{company_name} Enterprise Team</span>
       <h2 style="margin: 10px 0 4px; font-size: 22px;">Welcome to the Team, {employee_name}!</h2>
-      <p style="margin: 0; font-size: 13px; color: #94A3B8;">Your official company digital business card{nfc_highlight} has been provisioned.</p>
+      <p style="margin: 0; font-size: 13px; color: #94A3B8;">Your official company smart business card{nfc_highlight} has been provisioned.</p>
     </div>
     <div class="content">
       <p style="font-size: 15px; line-height: 1.6; color: #334155; margin-top: 0;">
@@ -152,7 +152,7 @@ def send_plan_expiration_email(recipient_email, recipient_name, plan_name, expir
             days_left = 30
 
     role_title = "Enterprise CEO" if is_enterprise else "Qkbiz Member"
-    account_type = "Enterprise Corporate Bundle" if is_enterprise else "Personal Digital Business Card"
+    account_type = "Enterprise Corporate Bundle" if is_enterprise else "Personal Smart Business Card"
 
     if days_left <= 0:
         time_msg = "has expired"
@@ -178,7 +178,7 @@ PLAN DETAILS:
 - Expiration Date: {formatted_exp}
 - Status: {'Expired' if days_left <= 0 else f'{days_left} Days Remaining'}
 
-To keep your digital business cards, interactive NFC tap links, QR codes, and team workspace active without interruption, please renew your yearly subscription:
+To keep your smart business cards, interactive NFC tap links, QR codes, and team workspace active without interruption, please renew your yearly subscription:
 
 Renew Your Plan: {renew_url}
 
@@ -218,7 +218,7 @@ support@qkbiz.in | https://qkbiz.in
   <div class="container">
     <div class="header">
       <div class="brand">Brand<span>Nest</span></div>
-      <div class="tagline">Digital Business Cards & Smart NFC Infrastructure</div>
+      <div class="tagline">Smart Business Cards & Smart NFC Infrastructure</div>
     </div>
     <div class="content">
       <div class="greeting">Hello {recipient_name or 'Valued Customer'},</div>
@@ -698,7 +698,7 @@ def send_user_nfc_status_update_notification(card, new_status, tracking_info=Non
         step_active = 5
         subject = f"🎉 Delivered: Your Qkbiz Physical NFC Card Has Arrived! ({card.business_name})"
         headline = "Your NFC Card Has Been Delivered!"
-        stage_desc = "Your Qkbiz physical contactless smart card has arrived! Simply tap your card against the top-back of any iPhone or Android phone to instantly share your digital business card profile."
+        stage_desc = "Your Qkbiz physical contactless smart card has arrived! Simply tap your card against the top-back of any iPhone or Android phone to instantly share your smart business card profile."
     else:
         canonical_status = norm_status
         badge_bg = '#F1F5F9'

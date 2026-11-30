@@ -1,4 +1,4 @@
-<!-- Digital Business Card - New Modern Light Preview & Standalone Template -->
+<!-- Smart Business Card - New Modern Light Preview & Standalone Template -->
 <style>
 :root {
   --blue: {{ card.theme_color|default:"#087cff" }};
@@ -1960,6 +1960,26 @@
   object-fit: contain !important;
 }
 
+/* 5. Sharp Square (layout-sharp-square - Square edges on every element) */
+.card-theme-wrapper.layout-sharp-square .hero-gradient {
+  height: 250px !important;
+  border-radius: 0 !important;
+}
+.phone-viewport .card-theme-wrapper.layout-sharp-square .hero-gradient {
+  height: 250px !important;
+  border-radius: 0 !important;
+}
+.card-theme-wrapper.layout-sharp-square .content {
+  padding-top: 205px !important;
+}
+.phone-viewport .card-theme-wrapper.layout-sharp-square .content {
+  padding-top: 205px !important;
+}
+.card-theme-wrapper.layout-sharp-square,
+.card-theme-wrapper.layout-sharp-square *:not(svg):not(path):not(circle) {
+  border-radius: 0 !important;
+}
+
 /* ==========================================================================
    PAYMENTS & MORE SECTIONS CAROUSEL STYLES
    ========================================================================== */
@@ -2387,18 +2407,18 @@
             {% if card.layout_config.capabilities_items %}
               {% for item in card.layout_config.capabilities_items %}
                 <article class="capability-item" onclick="openDetailModal(this)"
-                         data-title="{{ item.title }}"
+                         data-title="{{ item.title|default:'' }}"
                          data-image="{{ item.image|default:'' }}"
-                         data-desc="{{ item.description|default:'Get tailored solutions designed to scale your business operations.' }}">
+                         data-desc="{{ item.description|default:'' }}">
                   <div class="capability-image gradient-{% cycle 'one' 'two' 'three' 'four' %}">
                     {% if item.image %}
-                      <img src="{{ item.image }}" alt="{{ item.title }}">
+                      <img src="{{ item.image }}" alt="{{ item.title|default:'' }}">
                     {% else %}
                       <span>0{{ forloop.counter }}</span>
                     {% endif %}
                   </div>
-                  <h3>{{ item.title }}</h3>
-                  <p>{{ item.description|default:"Creative solutions, strategy and thoughtful execution."|truncatewords:8 }}</p>
+                  {% if item.title %}<h3>{{ item.title }}</h3>{% endif %}
+                  {% if item.description %}<p>{{ item.description|truncatewords:8 }}</p>{% endif %}
                 </article>
               {% endfor %}
             {% else %}
@@ -2434,7 +2454,7 @@
                 <article class="capability-item" onclick="openDetailModal(this)"
                          data-title="{% if b.title %}{{ b.title }}{% elif b.name %}{{ b.name }}{% endif %}"
                          data-image="{% if b.image %}{{ b.image }}{% elif b.logo %}{{ b.logo }}{% endif %}"
-                         data-desc="{% if b.description %}{{ b.description }}{% elif b.desc %}{{ b.desc }}{% else %}A trusted venture and partner brand.{% endif %}">
+                         data-desc="{% if b.description %}{{ b.description }}{% elif b.desc %}{{ b.desc }}{% endif %}">
                   <div class="capability-image gradient-{% cycle 'one' 'two' 'three' 'four' %}">
                     {% if b.image %}
                       <img src="{{ b.image }}" alt="{% if b.title %}{{ b.title }}{% elif b.name %}{{ b.name }}{% endif %}">
@@ -2444,7 +2464,7 @@
                       <span>0{{ forloop.counter }}</span>
                     {% endif %}
                   </div>
-                  <h3>{% if b.title %}{{ b.title }}{% elif b.name %}{{ b.name }}{% endif %}</h3>
+                  {% if b.title or b.name %}<h3>{% if b.title %}{{ b.title }}{% else %}{{ b.name }}{% endif %}</h3>{% endif %}
                 </article>
               {% endfor %}
             {% else %}
@@ -2479,13 +2499,13 @@
               {% for b_item in card.layout_config.banners_items %}
                 <article class="capability-item banner-slide-item" onclick="openDetailModal(this)"
                          data-modal-mode="image"
-                         data-title="{{ b_item.title|default:'Banner' }}"
+                         data-title="{{ b_item.title|default:'' }}"
                          data-image="{{ b_item.image|default:'' }}"
                          data-link="{{ b_item.link|default:'' }}"
                          data-desc="">
                   <div class="capability-image banner-aspect gradient-{% cycle 'one' 'two' 'three' 'four' %}">
                     {% if b_item.image %}
-                      <img src="{{ b_item.image }}" alt="{{ b_item.title|default:'Banner' }}">
+                      <img src="{{ b_item.image }}" alt="{{ b_item.title|default:'' }}">
                     {% else %}
                       <span>0{{ forloop.counter }}</span>
                     {% endif %}
@@ -2523,12 +2543,12 @@
               {% for img_item in card.layout_config.images_items %}
                 <article class="capability-item" onclick="openDetailModal(this)"
                          data-modal-mode="image"
-                         data-title="{{ img_item.title|default:'Image' }}"
+                         data-title="{{ img_item.title|default:'' }}"
                          data-image="{{ img_item.image|default:'' }}"
                          data-desc="">
                   <div class="capability-image gradient-{% cycle 'one' 'two' 'three' 'four' %}">
                     {% if img_item.image %}
-                      <img src="{{ img_item.image }}" alt="{{ img_item.title|default:'Image' }}">
+                      <img src="{{ img_item.image }}" alt="{{ img_item.title|default:'' }}">
                     {% else %}
                       <span>0{{ forloop.counter }}</span>
                     {% endif %}
@@ -3099,8 +3119,8 @@ function openCardShareModal() {
   if (urlInp) urlInp.value = url;
 
   // Dynamic share text & links
-  const cardName = "{{ card.owner_name|default:card.business_name|default:'Digital Business Card'|escapejs }}";
-  const shareText = encodeURIComponent(`Here is my digital business card for ${cardName}: ` + url);
+  const cardName = "{{ card.owner_name|default:card.business_name|default:'Smart Business Card'|escapejs }}";
+  const shareText = encodeURIComponent(`Here is my smart business card for ${cardName}: ` + url);
 
   const wa = document.getElementById('shareLinkWhatsapp');
   if (wa) wa.href = `https://api.whatsapp.com/send?text=${shareText}`;
@@ -3109,7 +3129,7 @@ function openCardShareModal() {
   if (sms) sms.href = `sms:?body=${shareText}`;
 
   const email = document.getElementById('shareLinkEmail');
-  if (email) email.href = `mailto:?subject=${encodeURIComponent(cardName + ' – Digital Business Card')}&body=${shareText}`;
+  if (email) email.href = `mailto:?subject=${encodeURIComponent(cardName + ' – Smart Business Card')}&body=${shareText}`;
 
   const waQr = document.getElementById('shareQrWhatsapp');
   if (waQr) waQr.href = `https://api.whatsapp.com/send?text=${shareText}`;
@@ -3172,8 +3192,8 @@ function triggerNativeShare() {
   const url = urlInp ? urlInp.value : window.location.href;
   if (navigator.share) {
     navigator.share({
-      title: "{{ card.owner_name|default:card.business_name|default:'Digital Business Card'|escapejs }}",
-      text: "Check out my digital business card:",
+      title: "{{ card.owner_name|default:card.business_name|default:'Smart Business Card'|escapejs }}",
+      text: "Check out my smart business card:",
       url: url
     }).catch(() => {});
   } else {
@@ -3783,7 +3803,10 @@ function openDetailModal(el) {
   const mImg = document.getElementById('modalImg');
   const mBtn = document.getElementById('modalWhatsappBtn');
 
-  if (mTitle) mTitle.textContent = title;
+  if (mTitle) {
+    mTitle.textContent = title;
+    mTitle.style.display = title.trim() ? 'block' : 'none';
+  }
   if (mDesc) {
     mDesc.textContent = desc;
     mDesc.style.display = desc.trim() ? 'block' : 'none';

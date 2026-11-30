@@ -1918,7 +1918,7 @@ def card_builder(request, card_id=None):
         if quota['is_enterprise']:
             if target_card:
                 if request.POST.get('action_publish_nfc') or request.POST.get('publish_nfc') == 'true':
-                    messages.success(request, f'🎉 Physical NFC Card for "{card.business_name}" published & locked for printing! Your order has been submitted to production. Your digital business card remains editable anytime.')
+                    messages.success(request, f'🎉 Physical NFC Card for "{card.business_name}" published & locked for printing! Your order has been submitted to production. Your smart business card remains editable anytime.')
                 else:
                     messages.success(request, f'Business card for "{card.business_name}" updated successfully!')
             elif quota['is_employee']:
@@ -1940,9 +1940,9 @@ def card_builder(request, card_id=None):
                 f'🎉 Physical Smart NFC Card upgrade successful! Payment of ₹{upgrade_amt} received via Razorpay (Demo). Your custom laser-engraved NFC card for "{card.business_name}" is now in production!'
             )
         elif nfc_ordered:
-            messages.success(request, f'Payment of ₹{pricing_inst.personal_nfc_price} received via Razorpay (Demo)! Your digital business card and custom NFC card for "{card.business_name}" have been generated.')
+            messages.success(request, f'Payment of ₹{pricing_inst.personal_nfc_price} received via Razorpay (Demo)! Your smart business card and custom NFC card for "{card.business_name}" have been generated.')
         else:
-            messages.success(request, f'Payment of ₹{pricing_inst.personal_digital_price} received via Razorpay (Demo)! Your digital business card for "{card.business_name}" is ready.')
+            messages.success(request, f'Payment of ₹{pricing_inst.personal_digital_price} received via Razorpay (Demo)! Your smart business card for "{card.business_name}" is ready.')
         return redirect('card_preview', card_id=card.card_id)
 
     active_card = target_card if target_card else _build_default_card()
@@ -1991,7 +1991,7 @@ def card_publish_nfc(request, card_id):
     Publishes and locks the physical NFC card design for laser printing & shipping.
     Dispatches production notification to Super Admin and confirmation to client.
     Locks the NFC hardware specifications, while allowing the user to continue
-    editing their digital business card anytime.
+    editing their smart business card anytime.
     """
     if request.user.is_superuser or request.user.is_staff:
         card = get_object_or_404(BusinessCard, card_id=card_id)
@@ -2781,7 +2781,7 @@ def social_oauth_demo(request):
 @csrf_exempt
 def record_card_lead(request, slug):
     """
-    Handles visitor contact inquiry submissions from the digital business card.
+    Handles visitor contact inquiry submissions from the smart business card.
     Saves lead to CardLead model and creates an analytics event.
     """
     card = get_object_or_404(BusinessCard, slug=slug)
@@ -4424,7 +4424,7 @@ def enterprise_admin_nfc_print_sheet(request, card_id):
 def admin_pricing(request):
     """
     Super Admin management view to inspect and adjust platform rates for:
-    - Personal Digital Business Cards
+    - Personal Smart Business Cards
     - Personal NFC Physical Cards
     - Enterprise Digital Bundles (5, 10, 15)
     - Enterprise NFC Physical Bundles (5, 10, 15)

@@ -418,7 +418,7 @@ class PlatformPricing(models.Model):
     business cards, physical NFC cards, and corporate bundles.
     """
     # Personal Plans
-    personal_digital_price = models.PositiveIntegerField(default=999, help_text="Personal Digital Business Card Price (INR)")
+    personal_digital_price = models.PositiveIntegerField(default=999, help_text="Personal Smart Business Card Price (INR)")
     personal_nfc_price = models.PositiveIntegerField(default=999, help_text="Personal Digital + Physical NFC Card Bundle Price (INR)")
 
     # Enterprise Digital Bundles (Base rate ₹749 per user / card slot)

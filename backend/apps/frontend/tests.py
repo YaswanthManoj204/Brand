@@ -47,7 +47,7 @@ class FrontendFlowTests(TestCase):
         self.client.force_login(self.test_user)
         res = self.client.get(reverse('card_builder'))
         self.assertEqual(res.status_code, 200)
-        self.assertContains(res, "Build your digital business card")
+        self.assertContains(res, "Build your smart business card")
         self.assertNotContains(res, "Existing website URL")
 
     def test_card_builder_post_flow(self):
@@ -3239,7 +3239,7 @@ class FrontendFlowTests(TestCase):
         self.assertTrue(len(admin_emails) > 0)
         self.assertIn('Quantum Robotics Global', admin_emails[0].subject)
 
-        # 4. User edits their digital business card again after NFC is locked
+        # 4. User edits their smart business card again after NFC is locked
         mail.outbox.clear()
         post_locked_edit_payload = {
             'business_name': 'Quantum Robotics Global Inc',
@@ -3255,7 +3255,7 @@ class FrontendFlowTests(TestCase):
         self.assertEqual(res_post_edit.status_code, 200)
 
         card.refresh_from_db()
-        # Digital business card fields UPDATED
+        # Smart business card fields UPDATED
         self.assertEqual(card.business_name, 'Quantum Robotics Global Inc')
         self.assertEqual(card.phone, '+91 9777888999')
         self.assertEqual(card.email, 'dev.cto@quantumrobotics.com')
@@ -3325,7 +3325,7 @@ class FrontendFlowTests(TestCase):
         self.assertEqual(len(emp_emails), 1)
         invite_email = emp_emails[0]
         self.assertIn('Welcome to Apex Global Technologies!', invite_email.subject)
-        self.assertIn('Digital Business Card', invite_email.subject)
+        self.assertIn('Smart Business Card', invite_email.subject)
         self.assertIn('Sarah Jenkins', invite_email.body)
         self.assertIn('Senior Product Designer', invite_email.body)
         self.assertIn('sarah.jenkins@apexenterprise.com', invite_email.body)
@@ -3344,7 +3344,7 @@ class FrontendFlowTests(TestCase):
     def test_google_and_apple_auth_and_landing_design(self):
         """
         Verify:
-        1. Landing page uses #15254e button/stage colors and our Digital Business Card design mockup.
+        1. Landing page uses #15254e button/stage colors and our Smart Business Card design mockup.
         2. Login and Signup pages display Google & Apple auth buttons (no GitHub, no OAuth alert).
         3. Google & Apple OAuth start endpoints redirect to real OAuth when configured or social_oauth_demo otherwise.
         4. Social auth creates/logs in user cleanly.
@@ -3409,6 +3409,44 @@ class FrontendFlowTests(TestCase):
             })
             self.assertEqual(demo_post.status_code, 302)
             self.assertTrue(User.objects.filter(email='google.user@gmail.com').exists())
+
+    def test_smart_card_renaming_sharp_square_mobile_popup_and_empty_captions(self):
+        """
+        Verify:
+        1. 'Smart Business Card' branding is used across landing, builder, and list.
+        2. 5th layout 'Sharp Square' (layout-sharp-square) is available in builder and renders square-edge CSS.
+        3. Mobile live preview popup button and close button exist in builder.
+        4. Items with image and empty title/description do not render dummy fallback text.
+        """
+        self.client.force_login(self.test_user)
+
+        landing_res = self.client.get(reverse('landing'))
+        self.assertContains(landing_res, 'Smart Business Card')
+
+        builder_res = self.client.get(reverse('card_builder'))
+        self.assertEqual(builder_res.status_code, 200)
+        self.assertContains(builder_res, 'Sharp Square')
+        self.assertContains(builder_res, 'layout-sharp-square')
+        self.assertContains(builder_res, 'btnOpenMobilePreview')
+        self.assertContains(builder_res, 'btnCloseMobilePreview')
+
+        card = BusinessCard.objects.create(
+            user=self.test_user,
+            business_name='Sharp Co',
+            owner_name='Alex Ray',
+            layout_config={
+                'card_layout': 'layout-sharp-square',
+                'capabilities_items': [{'id': 1, 'title': '', 'description': '', 'image': 'data:image/png;base64,iVBORw0KGgo='}],
+                'brands_items': [{'id': 1, 'title': '', 'description': '', 'image': 'data:image/png;base64,iVBORw0KGgo='}],
+                'banners_items': [{'id': 1, 'title': '', 'image': 'data:image/png;base64,iVBORw0KGgo='}],
+                'images_items': [{'id': 1, 'title': '', 'image': 'data:image/png;base64,iVBORw0KGgo='}],
+            }
+        )
+        standalone_res = self.client.get(reverse('card_standalone', kwargs={'slug': card.slug}))
+        self.assertEqual(standalone_res.status_code, 200)
+        self.assertContains(standalone_res, 'layout-sharp-square')
+        self.assertNotContains(standalone_res, 'A trusted venture and partner brand.')
+        self.assertNotContains(standalone_res, 'Get tailored solutions designed to scale')
 
 
 
