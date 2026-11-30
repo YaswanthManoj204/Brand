@@ -345,12 +345,14 @@
     input[type=email],
     input[type=tel],
     input[type=url],
+    input[type=password],
+    input[type=number],
     textarea {
       width: 100%;
       font: 400 15.5px var(--f);
       color: var(--ink);
       background: var(--field);
-      border: 1.5px solid transparent;
+      border: 1.5px solid #D5D7DD;
       border-radius: 14px;
       padding: 13px 15px;
       transition: border-color .2s, background .2s
@@ -368,7 +370,8 @@
 
     input:hover,
     textarea:hover {
-      background: #ECEEF2
+      background: #ECEEF2;
+      border-color: #BFC3CC
     }
 
     input:focus,
@@ -389,7 +392,13 @@
       display: flex;
       background: var(--field);
       border-radius: 14px;
-      border: 1.5px solid transparent
+      border: 1.5px solid #D5D7DD;
+      transition: border-color .2s, background .2s
+    }
+
+    .grp:hover {
+      background: #ECEEF2;
+      border-color: #BFC3CC
     }
 
     .grp:focus-within {
@@ -1533,7 +1542,7 @@
       font: 400 15px var(--f);
       color: var(--ink);
       background: var(--field);
-      border: 1.5px solid transparent;
+      border: 1.5px solid #D5D7DD;
       border-radius: 12px;
       padding: 10px 14px;
       transition: border-color .2s, background .2s;
