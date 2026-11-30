@@ -2716,7 +2716,7 @@ class FrontendFlowTests(TestCase):
 
         req_local = rf.get('/card/raj/', HTTP_HOST='192.168.1.34:8000')
         share_url_local = get_shareable_url(req_local, f'/card/{card.slug}/')
-        self.assertEqual(share_url_local, 'http://192.168.1.34:8000/card/raj/')
+        self.assertEqual(share_url_local, 'http://raj.192.168.1.34.nip.io:8000/')
 
         # 2. Verify Card Preview Page displays the local server link
         expected_lan = get_lan_ip() or '127.0.0.1'
@@ -2757,14 +2757,14 @@ class FrontendFlowTests(TestCase):
         self.assertContains(missing_res, 'Card Not Found', status_code=404)
         self.assertContains(missing_res, 'unknown-person.192.168.1.34:8000', status_code=404)
 
-        # 7. Verify AWS Hosting Mode (Public EC2 IP and EC2 DNS both use direct /card/<slug>/ for reliability)
+        # 7. Verify AWS Hosting Mode (Public EC2 IP uses <slug>.<ip>.nip.io, EC2 DNS uses /card/<slug>/)
         req_aws_ip = rf.get('/card/raj/', HTTP_HOST='54.210.12.34:8000')
         share_url_aws_ip = get_shareable_url(req_aws_ip, f'/card/{card.slug}/')
-        self.assertEqual(share_url_aws_ip, 'http://54.210.12.34:8000/card/raj/')
+        self.assertEqual(share_url_aws_ip, 'http://raj.54.210.12.34.nip.io:8000/')
         qr_url_aws_ip = get_qr_target_url(card, request=req_aws_ip)
-        self.assertEqual(qr_url_aws_ip, 'http://54.210.12.34:8000/card/raj/')
+        self.assertEqual(qr_url_aws_ip, 'http://raj.54.210.12.34.nip.io:8000/')
 
-        # Verify nip.io subdomain still routes directly to the business card & QR code if visited
+        # Verify nip.io subdomain routes directly to the business card & QR code
         sub_res_aws_nip = self.client.get('/', HTTP_HOST='raj.54.210.12.34.nip.io:8000')
         self.assertEqual(sub_res_aws_nip.status_code, 200)
         self.assertContains(sub_res_aws_nip, 'Raj Luxury Studio')
@@ -2793,11 +2793,11 @@ class FrontendFlowTests(TestCase):
             reverse('card_preview', kwargs={'card_id': card.card_id}),
             HTTP_HOST='54.210.12.34:8000'
         )
-        self.assertContains(preview_after_sub, 'http://54.210.12.34:8000/card/raj-studio/')
+        self.assertContains(preview_after_sub, 'http://raj-studio.54.210.12.34.nip.io:8000/')
         self.assertContains(preview_after_sub, 'btnToggleSubdomainEdit')
         self.assertEqual(
             get_qr_target_url(card, request=rf.get('/', HTTP_HOST='54.210.12.34:8000')),
-            'http://54.210.12.34:8000/card/raj-studio/'
+            'http://raj-studio.54.210.12.34.nip.io:8000/'
         )
 
         # Reserved subdomain rejection
