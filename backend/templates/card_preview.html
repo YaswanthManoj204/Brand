@@ -133,10 +133,6 @@
                         </div>
                     </li>
                     <li class="d-flex justify-content-between align-items-center border-bottom pb-2">
-                        <span>Production Subdomain</span>
-                        <code class="text-primary fw-semibold" style="font-size:12px;">{% if '.nip.io' in card_subdomain_url or '.localhost' in card_subdomain_url %}https://{{ card.slug }}.[your-domain]/{% else %}{{ card_subdomain_url }}{% endif %}</code>
-                    </li>
-                    <li class="d-flex justify-content-between align-items-center border-bottom pb-2">
                         <span>Payment Status</span>
                         {% if card.layout_config.payment_receipt.enterprise or card.user.card_plan.enterprise_parent or card.user.card_plan.is_ceo %}
                         <span class="text-success fw-semibold"><i class="bi bi-check-circle-fill me-1"></i> Pre-paid by Company Plan</span>
