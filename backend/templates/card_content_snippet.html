@@ -70,10 +70,8 @@
   inset: 0 0 auto;
   height: 380px;
   border-radius: 0 0 22px 22px;
-  background:
-    radial-gradient(ellipse at 78% 12%, rgba(255, 191, 204, .95), transparent 37%),
-    radial-gradient(ellipse at 52% 44%, rgba(90, 190, 255, .95), transparent 45%),
-    linear-gradient(125deg, #06315f 4%, #007e9b 43%, #267de5 73%, #d14a9d 100%);
+  background-color: #f8fafc;
+  background-image: url('/static/img/card-doodle-bg.jpg');
   background-size: cover;
   background-position: {{ card.layout_config.banner_position|default:'50% 50%' }};
   cursor: default;
@@ -833,7 +831,7 @@
   aspect-ratio: .78;
   overflow: hidden;
   border-radius: 12px;
-  color: rgba(255, 255, 255, .95);
+  color: rgba(15, 23, 42, .45);
   font-size: 28px;
   font-weight: 700;
   box-shadow: 0 6px 18px rgba(0, 0, 0, .08);
@@ -880,10 +878,16 @@
   height: 100%;
   object-fit: cover;
 }
-.gradient-one { background: linear-gradient(145deg, #f88fae 0%, #ffad76 55%, #ff405d 100%); }
-.gradient-two { background: linear-gradient(145deg, #f8a0b4 0%, #ff9a74 52%, #f54d61 100%); }
-.gradient-three { background: linear-gradient(145deg, #f5a2c1 0%, #ffb16f 55%, #fa4d5d 100%); }
-.gradient-four { background: linear-gradient(145deg, #8bc8ff 0%, #8876ed 55%, #ef7db2 100%); }
+.gradient-one,
+.gradient-two,
+.gradient-three,
+.gradient-four {
+  background-color: #f1f5f9;
+  background-image: url('/static/img/card-doodle-bg.jpg');
+  background-size: cover;
+  background-position: center;
+  border: 1px solid #e2e8f0;
+}
 
 .capability-item h3 {
   margin: 12px 0 4px;
