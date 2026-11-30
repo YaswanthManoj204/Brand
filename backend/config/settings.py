@@ -447,3 +447,11 @@ if EMAIL_HOST_USER and EMAIL_HOST_PASSWORD:
 else:
     EMAIL_BACKEND = os.environ.get('DJANGO_EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
     DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'Qkbiz Deliveries <orders@qkbiz.in>')
+
+# Google & Apple OAuth 2.0 / OIDC Configuration
+GOOGLE_OAUTH_CLIENT_ID = os.environ.get('GOOGLE_OAUTH_CLIENT_ID', '').strip()
+GOOGLE_OAUTH_CLIENT_SECRET = os.environ.get('GOOGLE_OAUTH_CLIENT_SECRET', '').strip()
+APPLE_CLIENT_ID = os.environ.get('APPLE_CLIENT_ID', '').strip()
+APPLE_TEAM_ID = os.environ.get('APPLE_TEAM_ID', '').strip()
+APPLE_KEY_ID = os.environ.get('APPLE_KEY_ID', '').strip()
+APPLE_PRIVATE_KEY = os.environ.get('APPLE_PRIVATE_KEY', '').strip()

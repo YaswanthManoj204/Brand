@@ -3341,6 +3341,75 @@ class FrontendFlowTests(TestCase):
         self.assertEqual(len(resend_emails), 1)
         self.assertIn('ApexSecret@2026', resend_emails[0].body)
 
+    def test_google_and_apple_auth_and_landing_design(self):
+        """
+        Verify:
+        1. Landing page uses #15254e button/stage colors and our Digital Business Card design mockup.
+        2. Login and Signup pages display Google & Apple auth buttons (no GitHub, no OAuth alert).
+        3. Google & Apple OAuth start endpoints redirect to real OAuth when configured or social_oauth_demo otherwise.
+        4. Social auth creates/logs in user cleanly.
+        """
+        from django.test import override_settings
+        import jwt as pyjwt
+
+        # 1. Landing page design & colors
+        landing_res = self.client.get(reverse('landing'))
+        self.assertEqual(landing_res.status_code, 200)
+        self.assertContains(landing_res, '#15254e')
+        self.assertContains(landing_res, '#15254E')
+        self.assertContains(landing_res, 'ph-banner')
+        self.assertContains(landing_res, 'ph-sticky-bar')
+
+        # 2. Login & Signup show Google and Apple (not GitHub / alert)
+        for view_name in ('login', 'signup'):
+            res = self.client.get(reverse(view_name))
+            self.assertEqual(res.status_code, 200)
+            self.assertContains(res, 'Google')
+            self.assertContains(res, 'Apple')
+            self.assertNotContains(res, 'GitHub')
+            self.assertNotContains(res, 'OAuth provider configuration')
+
+        # 3. Real OAuth redirect when credentials are configured
+        with override_settings(GOOGLE_OAUTH_CLIENT_ID='g-client-123', GOOGLE_OAUTH_CLIENT_SECRET='g-secret-456'):
+            g_res = self.client.get(reverse('google_oauth_start'))
+            self.assertEqual(g_res.status_code, 302)
+            self.assertIn('accounts.google.com/o/oauth2/v2/auth', g_res['Location'])
+            self.assertIn('g-client-123', g_res['Location'])
+
+        with override_settings(APPLE_CLIENT_ID='com.smartb.web'):
+            a_res = self.client.get(reverse('apple_oauth_start'))
+            self.assertEqual(a_res.status_code, 302)
+            self.assertIn('appleid.apple.com/auth/authorize', a_res['Location'])
+            self.assertIn('com.smartb.web', a_res['Location'])
+
+            # Simulate Apple callback with id_token
+            session = self.client.session
+            session['apple_oauth_state'] = 'apple-state-xyz'
+            session.save()
+            fake_id_token = pyjwt.encode({'email': 'apple.user@icloud.com'}, 'secret', algorithm='HS256')
+            cb_res = self.client.post(reverse('apple_oauth_callback'), {
+                'state': 'apple-state-xyz',
+                'id_token': fake_id_token,
+                'user': json.dumps({'name': {'firstName': 'Apple', 'lastName': 'Tester'}}),
+            })
+            self.assertEqual(cb_res.status_code, 302)
+            self.assertTrue(User.objects.filter(email='apple.user@icloud.com').exists())
+
+        # 4. Fallback social_oauth_demo works when credentials are not configured
+        self.client.logout()
+        with override_settings(GOOGLE_OAUTH_CLIENT_ID='', GOOGLE_OAUTH_CLIENT_SECRET=''):
+            demo_redirect = self.client.get(reverse('google_oauth_start'))
+            self.assertEqual(demo_redirect.status_code, 302)
+            self.assertIn('social-demo/?provider=google', demo_redirect['Location'])
+
+            demo_post = self.client.post(reverse('social_oauth_demo'), {
+                'provider': 'google',
+                'email': 'google.user@gmail.com',
+                'full_name': 'Google Tester',
+            })
+            self.assertEqual(demo_post.status_code, 302)
+            self.assertTrue(User.objects.filter(email='google.user@gmail.com').exists())
+
 
 
 

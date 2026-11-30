@@ -2528,6 +2528,252 @@ def logout_view(request):
     return redirect('landing')
 
 
+def _social_login_or_signup(request, email, full_name='', provider='Google', next_url=''):
+    """
+    Logs in an existing user matching `email` or creates a new user account,
+    then routes smartly to their card/dashboard or requested `next_url`.
+    """
+    email = (email or '').strip().lower()
+    if not email or '@' not in email:
+        messages.error(request, f'{provider} did not return a valid email address.')
+        return redirect('login')
+
+    user = User.objects.filter(email__iexact=email).first()
+    created = False
+    if not user:
+        base_username = re.sub(r'[^a-zA-Z0-9._-]', '', email.split('@')[0]) or 'user'
+        username = base_username
+        counter = 1
+        while User.objects.filter(username__iexact=username).exists():
+            username = f"{base_username}{counter}"
+            counter += 1
+
+        name_parts = (full_name or '').strip().split(' ', 1)
+        first_name = name_parts[0] if name_parts and name_parts[0] else base_username.capitalize()
+        last_name = name_parts[1] if len(name_parts) > 1 else ''
+
+        user = User.objects.create_user(
+            username=username,
+            email=email,
+            first_name=first_name,
+            last_name=last_name,
+        )
+        user.set_unusable_password()
+        user.save()
+        created = True
+
+    if not user.is_active:
+        messages.error(request, 'This account is currently inactive.')
+        return redirect('login')
+
+    login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+    if created:
+        messages.success(request, f'Welcome to Smartb, {user.first_name or user.username}! Signed up via {provider}.')
+    else:
+        messages.success(request, f'Welcome back, {user.first_name or user.username}! Signed in via {provider}.')
+
+    if next_url and next_url != 'landing' and next_url.startswith('/'):
+        return redirect(next_url)
+
+    user_quota = _get_enterprise_quota(user)
+    if user_quota['is_enterprise']:
+        if user_quota['is_employee']:
+            emp_card = BusinessCard.objects.filter(user=user).first()
+            return redirect('card_edit', card_id=emp_card.card_id) if emp_card else redirect('card_builder')
+        elif user_quota['is_ceo']:
+            ceo_card = BusinessCard.objects.filter(user=user).first()
+            return redirect('card_edit', card_id=ceo_card.card_id) if ceo_card else redirect('card_list')
+    else:
+        user_card = BusinessCard.objects.filter(user=user).order_by('-created_at').first()
+        if user_card:
+            return redirect('card_edit', card_id=user_card.card_id)
+        return redirect('card_choose_plan')
+    return redirect('landing')
+
+
+def google_oauth_start(request):
+    """
+    Initiates Google OAuth 2.0 login/signup.
+    Uses real Google OAuth when GOOGLE_OAUTH_CLIENT_ID & SECRET are configured;
+    otherwise opens the instant Google Sign-In flow.
+    """
+    import secrets
+    import urllib.parse
+    from django.conf import settings
+
+    next_url = _safe_next_url(request)
+    request.session['oauth_next'] = next_url if next_url != 'landing' else ''
+
+    client_id = getattr(settings, 'GOOGLE_OAUTH_CLIENT_ID', '').strip()
+    client_secret = getattr(settings, 'GOOGLE_OAUTH_CLIENT_SECRET', '').strip()
+    if client_id and client_secret:
+        state = secrets.token_urlsafe(24)
+        request.session['google_oauth_state'] = state
+        redirect_uri = request.build_absolute_uri(reverse('google_oauth_callback'))
+        params = urllib.parse.urlencode({
+            'client_id': client_id,
+            'redirect_uri': redirect_uri,
+            'response_type': 'code',
+            'scope': 'openid email profile',
+            'state': state,
+            'access_type': 'online',
+            'prompt': 'select_account',
+        })
+        return redirect(f'https://accounts.google.com/o/oauth2/v2/auth?{params}')
+
+    return redirect(f"{reverse('social_oauth_demo')}?provider=google")
+
+
+def google_oauth_callback(request):
+    """
+    Handles Google OAuth 2.0 callback, exchanges auth code for profile, and logs in user.
+    """
+    import requests as http_requests
+    from django.conf import settings
+
+    error = request.GET.get('error')
+    if error:
+        messages.error(request, f'Google authentication cancelled or failed ({error}).')
+        return redirect('login')
+
+    state = request.GET.get('state', '')
+    expected_state = request.session.pop('google_oauth_state', '')
+    if not state or state != expected_state:
+        messages.error(request, 'Invalid Google OAuth session state. Please try again.')
+        return redirect('login')
+
+    code = request.GET.get('code', '')
+    if not code:
+        messages.error(request, 'Missing authorization code from Google.')
+        return redirect('login')
+
+    redirect_uri = request.build_absolute_uri(reverse('google_oauth_callback'))
+    try:
+        token_resp = http_requests.post('https://oauth2.googleapis.com/token', data={
+            'code': code,
+            'client_id': settings.GOOGLE_OAUTH_CLIENT_ID,
+            'client_secret': settings.GOOGLE_OAUTH_CLIENT_SECRET,
+            'redirect_uri': redirect_uri,
+            'grant_type': 'authorization_code',
+        }, timeout=10)
+        token_data = token_resp.json()
+        access_token = token_data.get('access_token')
+        if not access_token:
+            messages.error(request, 'Failed to obtain access token from Google.')
+            return redirect('login')
+
+        user_resp = http_requests.get('https://www.googleapis.com/oauth2/v2/userinfo', headers={
+            'Authorization': f'Bearer {access_token}'
+        }, timeout=10)
+        profile = user_resp.json()
+        email = profile.get('email', '')
+        full_name = profile.get('name') or f"{profile.get('given_name', '')} {profile.get('family_name', '')}".strip()
+        next_url = request.session.pop('oauth_next', '')
+        return _social_login_or_signup(request, email=email, full_name=full_name, provider='Google', next_url=next_url)
+    except Exception:
+        messages.error(request, 'Could not complete Google authentication. Please try again.')
+        return redirect('login')
+
+
+def apple_oauth_start(request):
+    """
+    Initiates Sign in with Apple (OIDC).
+    Uses real Apple OAuth when APPLE_CLIENT_ID is configured;
+    otherwise opens the instant Apple Sign-In flow.
+    """
+    import secrets
+    import urllib.parse
+    from django.conf import settings
+
+    next_url = _safe_next_url(request)
+    request.session['oauth_next'] = next_url if next_url != 'landing' else ''
+
+    client_id = getattr(settings, 'APPLE_CLIENT_ID', '').strip()
+    if client_id:
+        state = secrets.token_urlsafe(24)
+        request.session['apple_oauth_state'] = state
+        redirect_uri = request.build_absolute_uri(reverse('apple_oauth_callback'))
+        params = urllib.parse.urlencode({
+            'client_id': client_id,
+            'redirect_uri': redirect_uri,
+            'response_type': 'code id_token',
+            'response_mode': 'form_post',
+            'scope': 'name email',
+            'state': state,
+        })
+        return redirect(f'https://appleid.apple.com/auth/authorize?{params}')
+
+    return redirect(f"{reverse('social_oauth_demo')}?provider=apple")
+
+
+@csrf_exempt
+def apple_oauth_callback(request):
+    """
+    Handles Sign in with Apple form_post callback, decodes id_token, and logs in user.
+    """
+    import jwt as pyjwt
+
+    data = request.POST if request.method == 'POST' else request.GET
+    error = data.get('error')
+    if error:
+        messages.error(request, f'Apple Sign In cancelled or failed ({error}).')
+        return redirect('login')
+
+    state = data.get('state', '')
+    expected_state = request.session.pop('apple_oauth_state', '')
+    if not state or state != expected_state:
+        messages.error(request, 'Invalid Apple Sign In session state. Please try again.')
+        return redirect('login')
+
+    id_token = data.get('id_token', '')
+    email = ''
+    full_name = ''
+    try:
+        if id_token:
+            claims = pyjwt.decode(id_token, options={'verify_signature': False})
+            email = claims.get('email', '')
+        raw_user = data.get('user', '')
+        if raw_user:
+            user_json = json.loads(raw_user) if isinstance(raw_user, str) else raw_user
+            name_obj = user_json.get('name', {}) if isinstance(user_json, dict) else {}
+            full_name = f"{name_obj.get('firstName', '')} {name_obj.get('lastName', '')}".strip()
+        next_url = request.session.pop('oauth_next', '')
+        return _social_login_or_signup(request, email=email, full_name=full_name, provider='Apple', next_url=next_url)
+    except Exception:
+        messages.error(request, 'Could not complete Apple Sign In. Please try again.')
+        return redirect('login')
+
+
+def social_oauth_demo(request):
+    """
+    Interactive Google / Apple sign-in screen when OAuth provider credentials
+    are not yet configured in environment variables.
+    """
+    provider = (request.GET.get('provider') or request.POST.get('provider') or 'google').strip().lower()
+    if provider not in ('google', 'apple'):
+        provider = 'google'
+    provider_label = 'Google' if provider == 'google' else 'Apple'
+
+    if request.method == 'POST':
+        email = (request.POST.get('email') or '').strip().lower()
+        full_name = (request.POST.get('full_name') or '').strip()
+        if not email or '@' not in email:
+            messages.error(request, f'Please enter a valid {provider_label} email address.')
+            return render(request, 'social_auth.html', {
+                'provider': provider,
+                'provider_label': provider_label,
+                'email': email,
+                'full_name': full_name,
+            })
+        next_url = request.session.pop('oauth_next', '')
+        return _social_login_or_signup(request, email=email, full_name=full_name, provider=provider_label, next_url=next_url)
+
+    return render(request, 'social_auth.html', {
+        'provider': provider,
+        'provider_label': provider_label,
+    })
+
+
 # =============================================================================
 # Live Public Card Interactions & Event Tracking
 # =============================================================================

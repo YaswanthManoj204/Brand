@@ -1,11 +1,37 @@
-/* BrandNest Global Styling */
+/* Smartb / Qkbiz Global Styling */
 :root {
-    --bn-primary: #2563EB;
-    --bn-primary-dark: #1D4ED8;
+    --bn-primary: #15254E;
+    --bn-primary-dark: #0E1A38;
     --bn-dark: #0F172A;
     --bn-surface: #FFFFFF;
     --bn-border: #E2E8F0;
-    --bn-accent: #06B6D4;
+    --bn-accent: #119F7B;
+}
+
+.btn-primary {
+    background-color: #15254E !important;
+    border-color: #15254E !important;
+    color: #fff !important;
+}
+.btn-primary:hover, .btn-primary:focus {
+    background-color: #0E1A38 !important;
+    border-color: #0E1A38 !important;
+}
+.btn-outline-primary {
+    color: #15254E !important;
+    border-color: #15254E !important;
+}
+.btn-outline-primary:hover {
+    background-color: #15254E !important;
+    color: #fff !important;
+}
+.btn-success {
+    background-color: #119F7B !important;
+    border-color: #119F7B !important;
+}
+.btn-success:hover, .btn-success:focus {
+    background-color: #0D8566 !important;
+    border-color: #0D8566 !important;
 }
 
 body {

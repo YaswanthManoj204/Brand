@@ -8,6 +8,11 @@ urlpatterns = [
     path('signup/', views.signup_view, name='signup'),
     path('login/', views.login_view, name='login'),
     path('logout/', views.logout_view, name='logout'),
+    path('auth/google/', views.google_oauth_start, name='google_oauth_start'),
+    path('auth/google/callback/', views.google_oauth_callback, name='google_oauth_callback'),
+    path('auth/apple/', views.apple_oauth_start, name='apple_oauth_start'),
+    path('auth/apple/callback/', views.apple_oauth_callback, name='apple_oauth_callback'),
+    path('auth/social-demo/', views.social_oauth_demo, name='social_oauth_demo'),
 
     # Module 1: Business Card Builder, Plans, Enterprise Bundles, Edit, Delete & Manager
     path('card/choose/', views.card_choose_plan, name='card_choose_plan'),

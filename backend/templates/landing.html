@@ -18,12 +18,12 @@
       --mute: #9B9CA1;
       --line: #E1E1E3;
       --panel: #fff;
-      --blue: #53B0DC;
+      --blue: #15254E;
       --red: #E8667D;
       --yellow: #FFCE88;
       --mist: #F2F6FA;
       --purple: #7C7BE0;
-      --green: #55BB84;
+      --green: #119F7B;
       --orange: #E99B63;
       --f: "Onest", "Segoe UI", system-ui, sans-serif;
     }
@@ -364,7 +364,7 @@
       border-radius: 999px;
       border: 0;
       cursor: pointer;
-      background: var(--ink);
+      background: #15254E;
       color: #fff;
       transition: all .2s ease;
       white-space: nowrap;
@@ -372,7 +372,7 @@
     }
 
     .pill:hover {
-      background: #34363c;
+      background: #0E1A38;
       color: #fff;
     }
 
@@ -589,12 +589,12 @@
     }
 
     .btn-explore {
-      background: #0084FF !important;
+      background: #15254E !important;
       color: #fff !important;
       padding: 13px 28px !important;
       font-size: 15.5px !important;
       font-weight: 600 !important;
-      box-shadow: 0 8px 20px -4px rgba(0, 132, 255, 0.4) !important;
+      box-shadow: 0 8px 20px -4px rgba(21, 37, 78, 0.35) !important;
       border-radius: 999px !important;
       text-decoration: none;
       display: inline-flex;
@@ -603,7 +603,7 @@
     }
 
     .btn-explore:hover {
-      background: #0070DF !important;
+      background: #0E1A38 !important;
       transform: translateY(-1px);
       color: #fff !important;
     }
@@ -1079,64 +1079,199 @@
     }
 
     .ph {
-      background: #fff;
+      background: #F4F5F7;
       height: 100%;
       border-radius: 30px;
-      padding: 30px 16px 0;
-      text-align: center;
-      font-size: 12px;
-      color: #6B6C72
-    }
-
-    .ph .av {
-      width: 64px;
-      height: 64px;
-      border-radius: 50%;
-      margin: 8px auto 8px;
-      background: linear-gradient(140deg, var(--red), var(--yellow))
-    }
-
-    .ph h4 {
-      font-size: 17px;
-      color: var(--ink);
-      font-weight: 600
-    }
-
-    .ph .btns {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 7px;
-      margin: 16px 0 10px
-    }
-
-    .ph .btns span {
-      background: var(--mist);
-      border-radius: 11px;
-      padding: 9px 0;
-      font-weight: 500;
-      color: var(--ink)
-    }
-
-    .ph .map {
-      height: 78px;
-      border-radius: 12px;
-      background: linear-gradient(90deg, transparent 48%, #fff 48% 52%, transparent 52%), linear-gradient(0deg, transparent 42%, #fff 42% 47%, transparent 47%), #DDE8F0
-    }
-
-    .ph .qr {
-      display: flex;
-      gap: 10px;
-      align-items: center;
+      overflow: hidden;
+      position: relative;
       text-align: left;
-      margin-top: 10px
+      font-size: 11px;
+      color: #6B6C72;
+      display: flex;
+      flex-direction: column;
     }
 
-    .ph .qr i {
-      width: 38px;
-      height: 38px;
+    .ph-banner {
+      height: 98px;
+      background: #f8fafc url('/static/img/card-doodle-bg.jpg') center/cover no-repeat;
+      border-radius: 0 0 14px 14px;
+      flex-shrink: 0;
+    }
+
+    .ph-top-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 0 12px;
+      margin-top: -26px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .ph-avatar {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 3px solid #fff;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, .14);
+      background: #15254E;
+      color: #fff;
+      font-weight: 700;
+      font-size: 16px;
+      display: grid;
+      place-items: center;
+    }
+
+    .ph-logo-badge {
+      background: #fff;
+      border-radius: 8px;
+      padding: 4px 7px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
+      display: flex;
+      align-items: center;
+    }
+
+    .ph-logo-badge img {
+      height: 15px;
+      width: auto;
+    }
+
+    .ph-body {
+      padding: 8px 10px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .ph-identity {
+      background: #fff;
+      border-radius: 12px;
+      padding: 9px 11px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, .05);
+    }
+
+    .ph-identity h4 {
+      font-size: 14px;
+      color: var(--ink);
+      font-weight: 700;
+      margin: 0 0 1px;
+    }
+
+    .ph-identity .ph-company {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #15254E;
+    }
+
+    .ph-identity .ph-role {
+      font-size: 10px;
+      color: #64748B;
+    }
+
+    .ph-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .ph-btn-save {
+      background: #fff;
+      border: 1px solid #E2E8F0;
+      color: #0F172A;
+      border-radius: 9px;
+      padding: 6px 4px;
+      font-size: 10px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .ph-btn-share {
+      background: #15254E;
+      color: #fff;
+      border-radius: 9px;
+      padding: 6px 4px;
+      font-size: 10px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .ph-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 6px;
+      background: #fff;
+      padding: 4px;
+      border-radius: 10px;
+    }
+
+    .ph-tab-active {
+      background: #15254E;
+      color: #fff;
       border-radius: 7px;
-      flex: none;
-      background: conic-gradient(var(--ink) 25%, #fff 0 50%, var(--ink) 0 75%, #fff 0) 0 0/9px 9px
+      padding: 5px;
+      font-size: 9.5px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .ph-tab-idle {
+      color: #475569;
+      padding: 5px;
+      font-size: 9.5px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .ph-tiles {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .ph-tile {
+      height: 54px;
+      border-radius: 10px;
+      background: #f1f5f9 url('/static/img/card-doodle-bg.jpg') center/cover no-repeat;
+      border: 1px solid #E2E8F0;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 13px;
+      color: rgba(15, 23, 42, .45);
+    }
+
+    .ph-sticky-bar {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: 8px;
+      display: flex;
+      gap: 6px;
+      background: rgba(255, 255, 255, .94);
+      padding: 5px;
+      border-radius: 12px;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, .12);
+    }
+
+    .ph-call {
+      flex: 1;
+      background: #15254E;
+      color: #fff;
+      border-radius: 8px;
+      padding: 7px;
+      font-size: 10.5px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .ph-wa {
+      width: 30px;
+      background: #119F7B;
+      color: #fff;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
     }
 
     /* device preview & NFC stage */
@@ -2298,11 +2433,36 @@
         <div class="stage blue" aria-hidden="true">
           <div class="phone">
             <div class="ph">
-              <div class="av"></div>
-              <h4>Anita Raj</h4>Interior consultant, Kochi
-              <div class="btns"><span>Call</span><span>Email</span><span>WhatsApp</span></div>
-              <div class="map"></div>
-              <div class="qr"><i></i>Scan to save this card</div>
+              <div class="ph-banner"></div>
+              <div class="ph-top-row">
+                <div class="ph-avatar">AR</div>
+                <div class="ph-logo-badge">
+                  <img src="{% static 'img/qkbiz-logo.png' %}" alt="Smartb">
+                </div>
+              </div>
+              <div class="ph-body">
+                <div class="ph-identity">
+                  <h4>Anita Raj</h4>
+                  <div class="ph-company">Aura Design Studio</div>
+                  <div class="ph-role">Interior Consultant · Kochi</div>
+                </div>
+                <div class="ph-actions">
+                  <span class="ph-btn-save"><i class="bi bi-download"></i> Save contact</span>
+                  <span class="ph-btn-share"><i class="bi bi-share"></i> Share contact</span>
+                </div>
+                <div class="ph-tabs">
+                  <span class="ph-tab-active"><i class="bi bi-house-fill"></i> Home</span>
+                  <span class="ph-tab-idle"><i class="bi bi-play-btn"></i> YouTube</span>
+                </div>
+                <div class="ph-tiles">
+                  <div class="ph-tile">01</div>
+                  <div class="ph-tile">02</div>
+                </div>
+              </div>
+              <div class="ph-sticky-bar">
+                <span class="ph-call"><i class="bi bi-telephone-fill"></i> Call Us</span>
+                <span class="ph-wa"><i class="bi bi-whatsapp"></i></span>
+              </div>
             </div>
           </div>
         </div>
