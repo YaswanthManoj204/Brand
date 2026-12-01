@@ -3360,12 +3360,12 @@ class FrontendFlowTests(TestCase):
         self.assertContains(landing_res, 'ph-banner')
         self.assertContains(landing_res, 'ph-sticky-bar')
 
-        # 2. Login & Signup show Google and Apple (not GitHub / alert)
+        # 2. Login & Signup show Continue with Google only (no Apple / GitHub / alert)
         for view_name in ('login', 'signup'):
             res = self.client.get(reverse(view_name))
             self.assertEqual(res.status_code, 200)
-            self.assertContains(res, 'Google')
-            self.assertContains(res, 'Apple')
+            self.assertContains(res, 'Continue with Google')
+            self.assertNotContains(res, 'Continue with Apple')
             self.assertNotContains(res, 'GitHub')
             self.assertNotContains(res, 'OAuth provider configuration')
 
