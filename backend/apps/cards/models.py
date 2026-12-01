@@ -540,3 +540,30 @@ class PlatformPricing(models.Model):
             },
         ]
 
+
+class SocialAuthAccount(models.Model):
+    """
+    Links external OAuth/OIDC provider identities (Google, Apple) to Django User accounts.
+    Preserves stable provider subject IDs (`sub`) for Apple one-time name sharing and
+    private relay emails, and prevents unsafe unverified email account takeover.
+    """
+    PROVIDER_CHOICES = [
+        ('google', 'Google'),
+        ('apple', 'Apple'),
+    ]
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='social_accounts')
+    provider = models.CharField(max_length=20, choices=PROVIDER_CHOICES, db_index=True)
+    provider_user_id = models.CharField(max_length=255, db_index=True)
+    email = models.EmailField(blank=True)
+    email_verified = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ('provider', 'provider_user_id')
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.provider}:{self.provider_user_id} -> {self.user.username}"
+

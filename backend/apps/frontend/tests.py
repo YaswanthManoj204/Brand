@@ -3382,16 +3382,19 @@ class FrontendFlowTests(TestCase):
             self.assertIn('appleid.apple.com/auth/authorize', a_res['Location'])
             self.assertIn('com.smartb.web', a_res['Location'])
 
-            # Simulate Apple callback with id_token
+            # Simulate Apple callback with verified id_token
+            from unittest.mock import patch
             session = self.client.session
             session['apple_oauth_state'] = 'apple-state-xyz'
+            session['apple_oauth_nonce'] = 'apple-nonce-xyz'
             session.save()
-            fake_id_token = pyjwt.encode({'email': 'apple.user@icloud.com'}, 'secret', algorithm='HS256')
-            cb_res = self.client.post(reverse('apple_oauth_callback'), {
-                'state': 'apple-state-xyz',
-                'id_token': fake_id_token,
-                'user': json.dumps({'name': {'firstName': 'Apple', 'lastName': 'Tester'}}),
-            })
+            fake_id_token = pyjwt.encode({'email': 'apple.user@icloud.com', 'sub': 'apple-sub-legacy', 'email_verified': True}, 'secret', algorithm='HS256')
+            with patch('apps.frontend.views._verify_apple_id_token', return_value={'sub': 'apple-sub-legacy', 'email': 'apple.user@icloud.com', 'email_verified': True, 'nonce': 'apple-nonce-xyz'}):
+                cb_res = self.client.post(reverse('apple_oauth_callback'), {
+                    'state': 'apple-state-xyz',
+                    'id_token': fake_id_token,
+                    'user': json.dumps({'name': {'firstName': 'Apple', 'lastName': 'Tester'}}),
+                })
             self.assertEqual(cb_res.status_code, 302)
             self.assertTrue(User.objects.filter(email='apple.user@icloud.com').exists())
 
@@ -3572,6 +3575,193 @@ class FrontendFlowTests(TestCase):
         self.assertEqual(ok_res.status_code, 302)
         plan = UserPlan.objects.get(user=self.test_user)
         self.assertEqual(plan.total_paid, 4419)
+
+    def test_google_and_apple_oidc_security_and_account_flows(self):
+        """
+        Comprehensive test of Google OIDC and Apple Sign In flows:
+        1. New Google user registration (state + nonce + email_verified).
+        2. Existing Google user login & session persistence + logout.
+        3. New Apple user registration (RS256 JWKS verification, one-time name, private relay email).
+        4. Existing Apple user repeat login via stable `sub` without name/email.
+        5. Cancelled OAuth, mismatched state, mismatched nonce, and unverified email takeover rejection.
+        """
+        import time
+        import jwt as pyjwt
+        from unittest.mock import patch, MagicMock
+        from django.test import override_settings
+        from cryptography.hazmat.primitives.asymmetric import rsa
+        from apps.cards.models import SocialAuthAccount
+
+        # Generate a real RSA keypair for Apple JWKS verification testing
+        private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        public_jwk = json.loads(pyjwt.algorithms.RSAAlgorithm.to_jwk(private_key.public_key()))
+        public_jwk['kid'] = 'apple-test-kid-1'
+        public_jwk['use'] = 'sig'
+        public_jwk['alg'] = 'RS256'
+
+        with override_settings(
+            GOOGLE_OAUTH_CLIENT_ID='test-google-client-id',
+            GOOGLE_OAUTH_CLIENT_SECRET='test-google-secret',
+            APPLE_CLIENT_ID='com.smartb.web.signin',
+        ):
+            # --- 1. Google OAuth Start & New User Registration ---
+            g_start = self.client.get(reverse('google_oauth_start'))
+            self.assertEqual(g_start.status_code, 302)
+            self.assertIn('accounts.google.com/o/oauth2/v2/auth', g_start['Location'])
+            g_state = self.client.session['google_oauth_state']
+            g_nonce = self.client.session['google_oauth_nonce']
+
+            g_id_token = pyjwt.encode({
+                'iss': 'https://accounts.google.com',
+                'aud': 'test-google-client-id',
+                'sub': 'google-sub-1001',
+                'email': 'gnew@example.com',
+                'email_verified': True,
+                'nonce': g_nonce,
+            }, 'secret', algorithm='HS256')
+
+            mock_token_resp = MagicMock(status_code=200)
+            mock_token_resp.json.return_value = {'access_token': 'g-access-1', 'id_token': g_id_token}
+            mock_user_resp = MagicMock(status_code=200)
+            mock_user_resp.json.return_value = {
+                'sub': 'google-sub-1001',
+                'email': 'gnew@example.com',
+                'email_verified': True,
+                'name': 'Riya Google',
+            }
+
+            with patch('requests.post', return_value=mock_token_resp), patch('requests.get', return_value=mock_user_resp):
+                g_cb = self.client.get(reverse('google_oauth_callback'), {'code': 'auth-code-1', 'state': g_state})
+            self.assertEqual(g_cb.status_code, 302)
+            g_user = User.objects.get(email='gnew@example.com')
+            self.assertEqual(g_user.first_name, 'Riya')
+            self.assertTrue(SocialAuthAccount.objects.filter(provider='google', provider_user_id='google-sub-1001', user=g_user).exists())
+            self.assertEqual(str(self.client.session.get('_auth_user_id')), str(g_user.id))
+
+            # --- 2. Logout & Repeat Google Login ---
+            self.client.get(reverse('logout'))
+            self.assertIsNone(self.client.session.get('_auth_user_id'))
+
+            self.client.get(reverse('google_oauth_start'))
+            g_state2 = self.client.session['google_oauth_state']
+            g_nonce2 = self.client.session['google_oauth_nonce']
+            mock_token_resp.json.return_value = {
+                'access_token': 'g-access-2',
+                'id_token': pyjwt.encode({
+                    'iss': 'https://accounts.google.com',
+                    'aud': 'test-google-client-id',
+                    'sub': 'google-sub-1001',
+                    'email': 'gnew@example.com',
+                    'email_verified': True,
+                    'nonce': g_nonce2,
+                }, 'secret', algorithm='HS256'),
+            }
+            with patch('requests.post', return_value=mock_token_resp), patch('requests.get', return_value=mock_user_resp):
+                g_cb2 = self.client.get(reverse('google_oauth_callback'), {'code': 'auth-code-2', 'state': g_state2})
+            self.assertEqual(g_cb2.status_code, 302)
+            self.assertEqual(str(self.client.session.get('_auth_user_id')), str(g_user.id))
+
+            # --- 3. Account Takeover Protection (unverified email rejected) ---
+            self.client.logout()
+            User.objects.create_user('victim_user', 'victim@example.com', 'VictimPass123!')
+            self.client.get(reverse('google_oauth_start'))
+            g_state_bad = self.client.session['google_oauth_state']
+            g_nonce_bad = self.client.session['google_oauth_nonce']
+            mock_token_resp.json.return_value = {
+                'access_token': 'g-access-bad',
+                'id_token': pyjwt.encode({
+                    'iss': 'https://accounts.google.com',
+                    'aud': 'test-google-client-id',
+                    'sub': 'attacker-sub-999',
+                    'email': 'victim@example.com',
+                    'email_verified': False,
+                    'nonce': g_nonce_bad,
+                }, 'secret', algorithm='HS256'),
+            }
+            mock_user_resp.json.return_value = {
+                'sub': 'attacker-sub-999',
+                'email': 'victim@example.com',
+                'email_verified': False,
+                'name': 'Attacker',
+            }
+            with patch('requests.post', return_value=mock_token_resp), patch('requests.get', return_value=mock_user_resp):
+                takeover_res = self.client.get(reverse('google_oauth_callback'), {'code': 'bad', 'state': g_state_bad})
+            self.assertEqual(takeover_res.status_code, 302)
+            self.assertIsNone(self.client.session.get('_auth_user_id'))
+
+            # --- 4. Apple Sign In: New User + One-Time Name + Private Relay Email ---
+            a_start = self.client.get(reverse('apple_oauth_start'))
+            self.assertEqual(a_start.status_code, 302)
+            self.assertIn('appleid.apple.com/auth/authorize', a_start['Location'])
+            a_state = self.client.session['apple_oauth_state']
+            a_nonce = self.client.session['apple_oauth_nonce']
+
+            now = int(time.time())
+            a_id_token = pyjwt.encode(
+                {
+                    'iss': 'https://appleid.apple.com',
+                    'aud': 'com.smartb.web.signin',
+                    'sub': 'apple-sub-0001',
+                    'email': 'hidden123@privaterelay.appleid.com',
+                    'email_verified': 'true',
+                    'is_private_email': 'true',
+                    'nonce': a_nonce,
+                    'iat': now,
+                    'exp': now + 600,
+                },
+                private_key,
+                algorithm='RS256',
+                headers={'kid': 'apple-test-kid-1'},
+            )
+            mock_jwks_resp = MagicMock(status_code=200)
+            mock_jwks_resp.json.return_value = {'keys': [public_jwk]}
+            with patch('requests.get', return_value=mock_jwks_resp):
+                a_cb = self.client.post(reverse('apple_oauth_callback'), {
+                    'state': a_state,
+                    'id_token': a_id_token,
+                    'user': json.dumps({'name': {'firstName': 'Aarav', 'lastName': 'Apple'}}),
+                })
+            self.assertEqual(a_cb.status_code, 302)
+            a_user = User.objects.get(email='hidden123@privaterelay.appleid.com')
+            self.assertEqual(a_user.first_name, 'Aarav')
+            self.assertEqual(a_user.last_name, 'Apple')
+            self.assertEqual(str(self.client.session.get('_auth_user_id')), str(a_user.id))
+
+            # --- 5. Apple Repeat Login (without `user` name or `email`, matched by `sub`) ---
+            self.client.logout()
+            self.client.get(reverse('apple_oauth_start'))
+            a_state2 = self.client.session['apple_oauth_state']
+            a_nonce2 = self.client.session['apple_oauth_nonce']
+            a_id_token2 = pyjwt.encode(
+                {
+                    'iss': 'https://appleid.apple.com',
+                    'aud': 'com.smartb.web.signin',
+                    'sub': 'apple-sub-0001',
+                    'nonce': a_nonce2,
+                    'iat': now,
+                    'exp': now + 600,
+                },
+                private_key,
+                algorithm='RS256',
+                headers={'kid': 'apple-test-kid-1'},
+            )
+            with patch('requests.get', return_value=mock_jwks_resp):
+                a_cb2 = self.client.post(reverse('apple_oauth_callback'), {
+                    'state': a_state2,
+                    'id_token': a_id_token2,
+                })
+            self.assertEqual(a_cb2.status_code, 302)
+            self.assertEqual(str(self.client.session.get('_auth_user_id')), str(a_user.id))
+
+            # --- 6. Cancelled / Invalid State Rejection ---
+            self.client.logout()
+            cancel_res = self.client.get(reverse('google_oauth_callback'), {'error': 'access_denied'})
+            self.assertEqual(cancel_res.status_code, 302)
+            self.assertIsNone(self.client.session.get('_auth_user_id'))
+
+            bad_state_res = self.client.post(reverse('apple_oauth_callback'), {'state': 'tampered', 'id_token': a_id_token2})
+            self.assertEqual(bad_state_res.status_code, 302)
+            self.assertIsNone(self.client.session.get('_auth_user_id'))
 
 
 

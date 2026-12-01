@@ -3,7 +3,8 @@ from django.utils.html import format_html
 from django.urls import reverse
 from .models import (
     BusinessCard, UserPlan, Team, CardLead, NFCTag,
-    CompanySettings, WalletPassConfig, CardAnalyticsEvent, EnterpriseCompany
+    CompanySettings, WalletPassConfig, CardAnalyticsEvent, EnterpriseCompany,
+    SocialAuthAccount
 )
 
 
@@ -158,3 +159,10 @@ class CardAnalyticsEventAdmin(admin.ModelAdmin):
     list_display = ('card', 'event_type', 'ip_address', 'created_at')
     list_filter = ('event_type', 'created_at')
     search_fields = ('card__business_name', 'ip_address')
+
+
+@admin.register(SocialAuthAccount)
+class SocialAuthAccountAdmin(admin.ModelAdmin):
+    list_display = ('provider', 'provider_user_id', 'user', 'email', 'email_verified', 'created_at')
+    list_filter = ('provider', 'email_verified')
+    search_fields = ('provider_user_id', 'email', 'user__username', 'user__email')

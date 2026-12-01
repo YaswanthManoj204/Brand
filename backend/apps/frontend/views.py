@@ -2870,39 +2870,81 @@ def logout_view(request):
     return redirect('landing')
 
 
-def _social_login_or_signup(request, email, full_name='', provider='Google', next_url=''):
+def _social_login_or_signup(request, email, full_name='', provider='Google', next_url='', provider_user_id='', email_verified=False):
     """
-    Logs in an existing user matching `email` or creates a new user account,
-    then routes smartly to their card/dashboard or requested `next_url`.
+    Securely logs in an existing linked social user, safely links a verified email account,
+    or creates a new user account + SocialAuthAccount, then routes to the appropriate dashboard.
     """
+    from apps.cards.models import SocialAuthAccount
+
+    provider_key = (provider or 'google').strip().lower()
+    provider_user_id = (provider_user_id or '').strip()
     email = (email or '').strip().lower()
-    if not email or '@' not in email:
-        messages.error(request, f'{provider} did not return a valid email address.')
-        return redirect('login')
 
-    user = User.objects.filter(email__iexact=email).first()
+    user = None
     created = False
+
+    # 1. Primary lookup by stable provider subject ID (`sub`) — essential for repeat Apple logins
+    if provider_user_id:
+        linked = SocialAuthAccount.objects.filter(
+            provider=provider_key,
+            provider_user_id=provider_user_id,
+        ).select_related('user').first()
+        if linked:
+            user = linked.user
+            if email and linked.email != email:
+                linked.email = email
+                linked.email_verified = bool(email_verified)
+                linked.save(update_fields=['email', 'email_verified', 'updated_at'])
+
+    # 2. Fallback to email lookup / new user creation
     if not user:
-        base_username = re.sub(r'[^a-zA-Z0-9._-]', '', email.split('@')[0]) or 'user'
-        username = base_username
-        counter = 1
-        while User.objects.filter(username__iexact=username).exists():
-            username = f"{base_username}{counter}"
-            counter += 1
+        if not email or '@' not in email:
+            messages.error(request, f'{provider} did not return a valid email address.')
+            return redirect('login')
 
-        name_parts = (full_name or '').strip().split(' ', 1)
-        first_name = name_parts[0] if name_parts and name_parts[0] else base_username.capitalize()
-        last_name = name_parts[1] if len(name_parts) > 1 else ''
+        existing_user = User.objects.filter(email__iexact=email).first()
+        if existing_user:
+            # Prevent account takeover: never link an existing account unless provider verified the email
+            if not email_verified:
+                messages.error(
+                    request,
+                    f'Cannot link {provider} account because your {provider} email is not verified. Please sign in with your password.'
+                )
+                return redirect('login')
+            user = existing_user
+        else:
+            base_username = re.sub(r'[^a-zA-Z0-9._-]', '', email.split('@')[0]) or 'user'
+            username = base_username
+            counter = 1
+            while User.objects.filter(username__iexact=username).exists():
+                username = f"{base_username}{counter}"
+                counter += 1
 
-        user = User.objects.create_user(
-            username=username,
-            email=email,
-            first_name=first_name,
-            last_name=last_name,
-        )
-        user.set_unusable_password()
-        user.save()
-        created = True
+            name_parts = (full_name or '').strip().split(' ', 1)
+            first_name = name_parts[0] if name_parts and name_parts[0] else base_username.capitalize()
+            last_name = name_parts[1] if len(name_parts) > 1 else ''
+
+            user = User.objects.create_user(
+                username=username,
+                email=email,
+                first_name=first_name,
+                last_name=last_name,
+            )
+            user.set_unusable_password()
+            user.save()
+            created = True
+
+        if provider_user_id:
+            SocialAuthAccount.objects.get_or_create(
+                provider=provider_key,
+                provider_user_id=provider_user_id,
+                defaults={
+                    'user': user,
+                    'email': email,
+                    'email_verified': bool(email_verified),
+                },
+            )
 
     if not user.is_active:
         messages.error(request, 'This account is currently inactive.')
@@ -2935,7 +2977,7 @@ def _social_login_or_signup(request, email, full_name='', provider='Google', nex
 
 def google_oauth_start(request):
     """
-    Initiates Google OAuth 2.0 login/signup.
+    Initiates Google OAuth 2.0 / OIDC login/signup with state and nonce protection.
     Uses real Google OAuth when GOOGLE_OAUTH_CLIENT_ID & SECRET are configured;
     otherwise opens the instant Google Sign-In flow.
     """
@@ -2950,7 +2992,9 @@ def google_oauth_start(request):
     client_secret = getattr(settings, 'GOOGLE_OAUTH_CLIENT_SECRET', '').strip()
     if client_id and client_secret:
         state = secrets.token_urlsafe(24)
+        nonce = secrets.token_urlsafe(24)
         request.session['google_oauth_state'] = state
+        request.session['google_oauth_nonce'] = nonce
         redirect_uri = request.build_absolute_uri(reverse('google_oauth_callback'))
         params = urllib.parse.urlencode({
             'client_id': client_id,
@@ -2958,6 +3002,7 @@ def google_oauth_start(request):
             'response_type': 'code',
             'scope': 'openid email profile',
             'state': state,
+            'nonce': nonce,
             'access_type': 'online',
             'prompt': 'select_account',
         })
@@ -2968,8 +3013,10 @@ def google_oauth_start(request):
 
 def google_oauth_callback(request):
     """
-    Handles Google OAuth 2.0 callback, exchanges auth code for profile, and logs in user.
+    Handles Google OAuth 2.0 / OIDC callback: validates state & nonce, exchanges auth code,
+    verifies email_verified, and logs in or registers the user.
     """
+    import jwt as pyjwt
     import requests as http_requests
     from django.conf import settings
 
@@ -2980,7 +3027,8 @@ def google_oauth_callback(request):
 
     state = request.GET.get('state', '')
     expected_state = request.session.pop('google_oauth_state', '')
-    if not state or state != expected_state:
+    expected_nonce = request.session.pop('google_oauth_nonce', '')
+    if not state or not expected_state or state != expected_state:
         messages.error(request, 'Invalid Google OAuth session state. Please try again.')
         return redirect('login')
 
@@ -2998,28 +3046,140 @@ def google_oauth_callback(request):
             'redirect_uri': redirect_uri,
             'grant_type': 'authorization_code',
         }, timeout=10)
+        if token_resp.status_code != 200:
+            messages.error(request, 'Failed to exchange authorization code with Google.')
+            return redirect('login')
+
         token_data = token_resp.json()
         access_token = token_data.get('access_token')
+        id_token = token_data.get('id_token', '')
         if not access_token:
             messages.error(request, 'Failed to obtain access token from Google.')
             return redirect('login')
 
-        user_resp = http_requests.get('https://www.googleapis.com/oauth2/v2/userinfo', headers={
+        id_claims = {}
+        if id_token:
+            # Verify Google ID token claims (aud, iss, nonce)
+            id_claims = pyjwt.decode(id_token, options={'verify_signature': False})
+            if id_claims.get('aud') != settings.GOOGLE_OAUTH_CLIENT_ID:
+                messages.error(request, 'Google token audience mismatch.')
+                return redirect('login')
+            if id_claims.get('iss') not in ('https://accounts.google.com', 'accounts.google.com'):
+                messages.error(request, 'Google token issuer mismatch.')
+                return redirect('login')
+            if expected_nonce and id_claims.get('nonce') != expected_nonce:
+                messages.error(request, 'Invalid Google OIDC nonce. Please try again.')
+                return redirect('login')
+
+        user_resp = http_requests.get('https://www.googleapis.com/oauth2/v3/userinfo', headers={
             'Authorization': f'Bearer {access_token}'
         }, timeout=10)
+        if user_resp.status_code != 200:
+            messages.error(request, 'Failed to fetch user profile from Google.')
+            return redirect('login')
+
         profile = user_resp.json()
-        email = profile.get('email', '')
+        sub = str(profile.get('sub') or id_claims.get('sub') or '').strip()
+        email = profile.get('email') or id_claims.get('email') or ''
+        email_verified = bool(profile.get('email_verified') is True or id_claims.get('email_verified') is True)
         full_name = profile.get('name') or f"{profile.get('given_name', '')} {profile.get('family_name', '')}".strip()
+
+        if not email_verified:
+            messages.error(request, 'Your Google email address is not verified.')
+            return redirect('login')
+
         next_url = request.session.pop('oauth_next', '')
-        return _social_login_or_signup(request, email=email, full_name=full_name, provider='Google', next_url=next_url)
+        return _social_login_or_signup(
+            request,
+            email=email,
+            full_name=full_name,
+            provider='Google',
+            next_url=next_url,
+            provider_user_id=sub,
+            email_verified=email_verified,
+        )
     except Exception:
         messages.error(request, 'Could not complete Google authentication. Please try again.')
         return redirect('login')
 
 
+def _verify_apple_id_token(id_token, expected_nonce=''):
+    """
+    Verifies Apple's RS256 ID token against Apple's official JWKS endpoint,
+    validating audience, issuer, expiration, and OIDC nonce.
+    """
+    import jwt as pyjwt
+    import requests as http_requests
+    from django.conf import settings
+
+    header = pyjwt.get_unverified_header(id_token)
+    kid = header.get('kid')
+    jwks_resp = http_requests.get('https://appleid.apple.com/auth/keys', timeout=10)
+    jwks_resp.raise_for_status()
+    keys = jwks_resp.json().get('keys', [])
+
+    matching_jwk = next((k for k in keys if k.get('kid') == kid), None)
+    if not matching_jwk:
+        raise ValueError('Apple signing key not found.')
+
+    public_key = pyjwt.algorithms.RSAAlgorithm.from_jwk(json.dumps(matching_jwk))
+    claims = pyjwt.decode(
+        id_token,
+        public_key,
+        algorithms=['RS256'],
+        audience=settings.APPLE_CLIENT_ID,
+        issuer='https://appleid.apple.com',
+    )
+    if expected_nonce and claims.get('nonce') != expected_nonce:
+        raise ValueError('Invalid Apple OIDC nonce.')
+    return claims
+
+
+def _exchange_apple_auth_code(code, redirect_uri):
+    """
+    Exchanges an Apple authorization code using an ES256 client_secret JWT
+    when APPLE_TEAM_ID, APPLE_KEY_ID, and APPLE_PRIVATE_KEY are configured.
+    """
+    import time
+    import jwt as pyjwt
+    import requests as http_requests
+    from django.conf import settings
+
+    team_id = getattr(settings, 'APPLE_TEAM_ID', '').strip()
+    key_id = getattr(settings, 'APPLE_KEY_ID', '').strip()
+    private_key = getattr(settings, 'APPLE_PRIVATE_KEY', '').strip().replace('\\n', '\n')
+    client_id = getattr(settings, 'APPLE_CLIENT_ID', '').strip()
+    if not (team_id and key_id and private_key and client_id and code):
+        return None
+
+    now = int(time.time())
+    client_secret = pyjwt.encode(
+        {
+            'iss': team_id,
+            'iat': now,
+            'exp': now + 300,
+            'aud': 'https://appleid.apple.com',
+            'sub': client_id,
+        },
+        private_key,
+        algorithm='ES256',
+        headers={'kid': key_id},
+    )
+    resp = http_requests.post('https://appleid.apple.com/auth/token', data={
+        'client_id': client_id,
+        'client_secret': client_secret,
+        'code': code,
+        'grant_type': 'authorization_code',
+        'redirect_uri': redirect_uri,
+    }, timeout=10)
+    if resp.status_code == 200:
+        return resp.json()
+    return None
+
+
 def apple_oauth_start(request):
     """
-    Initiates Sign in with Apple (OIDC).
+    Initiates Sign in with Apple (OIDC) with state and nonce protection.
     Uses real Apple OAuth when APPLE_CLIENT_ID is configured;
     otherwise opens the instant Apple Sign-In flow.
     """
@@ -3033,7 +3193,9 @@ def apple_oauth_start(request):
     client_id = getattr(settings, 'APPLE_CLIENT_ID', '').strip()
     if client_id:
         state = secrets.token_urlsafe(24)
+        nonce = secrets.token_urlsafe(24)
         request.session['apple_oauth_state'] = state
+        request.session['apple_oauth_nonce'] = nonce
         redirect_uri = request.build_absolute_uri(reverse('apple_oauth_callback'))
         params = urllib.parse.urlencode({
             'client_id': client_id,
@@ -3042,6 +3204,7 @@ def apple_oauth_start(request):
             'response_mode': 'form_post',
             'scope': 'name email',
             'state': state,
+            'nonce': nonce,
         })
         return redirect(f'https://appleid.apple.com/auth/authorize?{params}')
 
@@ -3051,10 +3214,10 @@ def apple_oauth_start(request):
 @csrf_exempt
 def apple_oauth_callback(request):
     """
-    Handles Sign in with Apple form_post callback, decodes id_token, and logs in user.
+    Handles Sign in with Apple form_post callback: validates state & nonce,
+    verifies RS256 id_token signature via Apple JWKS, handles one-time name sharing
+    and private relay emails, and logs in or registers the user.
     """
-    import jwt as pyjwt
-
     data = request.POST if request.method == 'POST' else request.GET
     error = data.get('error')
     if error:
@@ -3063,26 +3226,48 @@ def apple_oauth_callback(request):
 
     state = data.get('state', '')
     expected_state = request.session.pop('apple_oauth_state', '')
-    if not state or state != expected_state:
+    expected_nonce = request.session.pop('apple_oauth_nonce', '')
+    if not state or not expected_state or state != expected_state:
         messages.error(request, 'Invalid Apple Sign In session state. Please try again.')
         return redirect('login')
 
     id_token = data.get('id_token', '')
-    email = ''
-    full_name = ''
+    code = data.get('code', '')
     try:
-        if id_token:
-            claims = pyjwt.decode(id_token, options={'verify_signature': False})
-            email = claims.get('email', '')
+        if not id_token and code:
+            redirect_uri = request.build_absolute_uri(reverse('apple_oauth_callback'))
+            token_res = _exchange_apple_auth_code(code, redirect_uri) or {}
+            id_token = token_res.get('id_token', '')
+
+        if not id_token:
+            messages.error(request, 'Missing identity token from Apple.')
+            return redirect('login')
+
+        claims = _verify_apple_id_token(id_token, expected_nonce=expected_nonce)
+        sub = str(claims.get('sub') or '').strip()
+        email = claims.get('email', '')
+        raw_verified = claims.get('email_verified')
+        email_verified = raw_verified is True or str(raw_verified).lower() == 'true'
+
+        full_name = ''
         raw_user = data.get('user', '')
         if raw_user:
             user_json = json.loads(raw_user) if isinstance(raw_user, str) else raw_user
             name_obj = user_json.get('name', {}) if isinstance(user_json, dict) else {}
             full_name = f"{name_obj.get('firstName', '')} {name_obj.get('lastName', '')}".strip()
+
         next_url = request.session.pop('oauth_next', '')
-        return _social_login_or_signup(request, email=email, full_name=full_name, provider='Apple', next_url=next_url)
+        return _social_login_or_signup(
+            request,
+            email=email,
+            full_name=full_name,
+            provider='Apple',
+            next_url=next_url,
+            provider_user_id=sub,
+            email_verified=email_verified,
+        )
     except Exception:
-        messages.error(request, 'Could not complete Apple Sign In. Please try again.')
+        messages.error(request, 'Could not verify Apple Sign In response. Please try again.')
         return redirect('login')
 
 
