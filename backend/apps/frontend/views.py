@@ -1279,10 +1279,13 @@ def card_builder(request, card_id=None):
             elif quota['limit_reached']:
                 return redirect(f"{reverse('card_list')}?upgrade=1")
         else:
-            if request.GET.get('new') == '1':
+            existing_card = BusinessCard.objects.filter(user=request.user).order_by('-created_at').first()
+            if existing_card and not (request.user.is_staff or request.user.is_superuser):
+                target_card = existing_card
+            elif request.GET.get('new') == '1':
                 target_card = None
-            else:
-                existing_card = BusinessCard.objects.filter(user=request.user).order_by('-created_at').first()
+            elif existing_card:
+                target_card = existing_card
                 if existing_card:
                     target_card = existing_card
 
@@ -2243,26 +2246,85 @@ def card_list(request):
     total_enquiries = enquiries.count() if card_ids else 0
     unread_enquiries_count = enquiries.filter(is_read=False).count() if card_ids else 0
 
-    # 7-day activity chart (real DB counts, no fabricated numbers)
+    # 7-day / 30-day analytics with optional card & range filters (matching Analytics Dashboard)
+    analytics_card_param = (request.GET.get('card') or '').strip()
+    analytics_range = (request.GET.get('range') or 'week').strip().lower()
+    if analytics_range not in ('week', 'month', 'all'):
+        analytics_range = 'week'
+
+    selected_analytics_card = None
+    if analytics_card_param:
+        selected_analytics_card = next((c for c in cards_list if c.card_id == analytics_card_param or str(c.id) == analytics_card_param), None)
+    analytics_cards = [selected_analytics_card] if selected_analytics_card else cards_list
+    analytics_card_ids = [c.id for c in analytics_cards]
+
     today = timezone.localdate()
-    chart_labels, chart_views, chart_clicks, chart_enquiries = [], [], [], []
-    for i in range(6, -1, -1):
+    range_cutoff = None
+    if analytics_range == 'week':
+        range_cutoff = timezone.now() - timedelta(days=7)
+    elif analytics_range == 'month':
+        range_cutoff = timezone.now() - timedelta(days=30)
+
+    ev_qs = CardAnalyticsEvent.objects.filter(card_id__in=analytics_card_ids) if analytics_card_ids else CardAnalyticsEvent.objects.none()
+    lead_qs = CardLead.objects.filter(card_id__in=analytics_card_ids) if analytics_card_ids else CardLead.objects.none()
+    if range_cutoff:
+        ev_qs_ranged = ev_qs.filter(created_at__gte=range_cutoff)
+        lead_qs_ranged = lead_qs.filter(created_at__gte=range_cutoff)
+    else:
+        ev_qs_ranged = ev_qs
+        lead_qs_ranged = lead_qs
+
+    analytics_views = ev_qs_ranged.filter(event_type='view').count() if analytics_range != 'all' else sum(c.views_count for c in analytics_cards)
+    if analytics_range == 'week' and analytics_views == 0 and not selected_analytics_card:
+        analytics_views = total_views
+    analytics_leads = lead_qs_ranged.count()
+    analytics_clicks = ev_qs_ranged.filter(event_type__in=click_event_types).count()
+
+    event_share = ev_qs_ranged.filter(event_type='share_click').count()
+    event_main = ev_qs_ranged.filter(event_type='main_action_click').count()
+    event_whatsapp = ev_qs_ranged.filter(event_type='whatsapp_click').count()
+    event_download = ev_qs_ranged.filter(event_type='contact_download').count()
+    event_exchanged = ev_qs_ranged.filter(event_type='contact_exchange').count() + analytics_leads
+
+    days_back = 7 if analytics_range == 'week' else 14
+    chart_labels, chart_views, chart_clicks, chart_enquiries, chart_ctr = [], [], [], [], []
+    for i in range(days_back - 1, -1, -1):
         d = today - timedelta(days=i)
-        chart_labels.append(d.strftime('%b %d'))
-        if card_ids:
-            chart_views.append(
-                CardAnalyticsEvent.objects.filter(card_id__in=card_ids, event_type='view', created_at__date=d).count()
-            )
-            chart_clicks.append(
-                CardAnalyticsEvent.objects.filter(card_id__in=card_ids, event_type__in=click_event_types, created_at__date=d).count()
-            )
-            chart_enquiries.append(
-                CardLead.objects.filter(card_id__in=card_ids, created_at__date=d).count()
-            )
+        chart_labels.append('Today' if i == 0 else d.strftime('%b %d'))
+        if analytics_card_ids:
+            dv = CardAnalyticsEvent.objects.filter(card_id__in=analytics_card_ids, event_type='view', created_at__date=d).count()
+            dc = CardAnalyticsEvent.objects.filter(card_id__in=analytics_card_ids, event_type__in=click_event_types, created_at__date=d).count()
+            de = CardLead.objects.filter(card_id__in=analytics_card_ids, created_at__date=d).count()
         else:
-            chart_views.append(0)
-            chart_clicks.append(0)
-            chart_enquiries.append(0)
+            dv, dc, de = 0, 0, 0
+        chart_views.append(dv)
+        chart_clicks.append(dc)
+        chart_enquiries.append(de)
+        chart_ctr.append(round((dc / dv) * 100, 1) if dv > 0 else 0)
+
+    # Configured Links & Contact Channels breakdown (matching Screenshots 3 & 4)
+    analytics_links = []
+    for ac in analytics_cards:
+        lc = ac.layout_config or {}
+        sl = ac.social_links or {}
+        link_candidates = [
+            ('Address', ac.address, 0),
+            ('Email', ac.email, 0),
+            ('WhatsApp', f"https://wa.me/{ac.whatsapp}" if ac.whatsapp and not str(ac.whatsapp).startswith('http') else ac.whatsapp, event_whatsapp if len(analytics_cards) == 1 else CardAnalyticsEvent.objects.filter(card=ac, event_type='whatsapp_click').count()),
+            ('Phone', ac.phone, event_main if len(analytics_cards) == 1 else CardAnalyticsEvent.objects.filter(card=ac, event_type='main_action_click').count()),
+            ('Website', ac.existing_website, 0),
+            ('Calendly', lc.get('calendly_url') or sl.get('calendly'), 0),
+            ('Facebook', sl.get('facebook'), 0),
+            ('Instagram', sl.get('instagram'), 0),
+            ('LinkedIn', sl.get('linkedin'), 0),
+            ('Google Map', sl.get('google_maps') or sl.get('maps'), 0),
+            ('X', sl.get('twitter') or sl.get('x'), 0),
+            ('YouTube', sl.get('youtube'), 0),
+        ]
+        for lbl, val, clk in link_candidates:
+            clean_val = (val or '').strip()
+            if clean_val:
+                analytics_links.append({'label': lbl, 'value': clean_val, 'clicks': clk})
 
     show_upgrade_modal = (
         request.GET.get('upgrade') == '1'
@@ -2286,10 +2348,22 @@ def card_list(request):
         'unread_enquiries_count': unread_enquiries_count,
         'enquiries': enquiries,
         'published_count': published_count,
+        'selected_analytics_card': selected_analytics_card,
+        'analytics_range': analytics_range,
+        'analytics_views': analytics_views,
+        'analytics_leads': analytics_leads,
+        'analytics_clicks': analytics_clicks,
+        'event_share': event_share,
+        'event_main': event_main,
+        'event_whatsapp': event_whatsapp,
+        'event_download': event_download,
+        'event_exchanged': event_exchanged,
+        'analytics_links': analytics_links,
         'chart_labels_json': json.dumps(chart_labels),
         'chart_views_json': json.dumps(chart_views),
         'chart_clicks_json': json.dumps(chart_clicks),
         'chart_enquiries_json': json.dumps(chart_enquiries),
+        'chart_ctr_json': json.dumps(chart_ctr),
         'active_tab': active_tab,
         'enterprise_quota': enterprise_quota,
         'bundles': ENTERPRISE_BUNDLES,

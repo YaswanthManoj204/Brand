@@ -3514,6 +3514,12 @@ class FrontendFlowTests(TestCase):
         self.assertContains(my_cards_res, 'Priya Visitor')
         self.assertContains(my_cards_res, '1 unread')
         self.assertNotContains(my_cards_res, 'Beta Corp')
+        # Personal user with an existing card must NOT see Create Card / New Business Card
+        self.assertNotContains(my_cards_res, 'btnHeaderAddCard')
+        self.assertNotContains(my_cards_res, 'btnNavCreateCard')
+        self.assertContains(my_cards_res, 'btnNavEditCard')
+        self.assertContains(my_cards_res, 'Top Events')
+        self.assertContains(my_cards_res, 'Top Performing Links')
 
         # Owner B CANNOT access Owner A's enquiry (403 Forbidden)
         self.client.force_login(owner_b)

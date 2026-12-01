@@ -154,9 +154,15 @@
                         <i class="bi bi-lightning-charge-fill me-1"></i> {% if cards %}Edit My Card{% else %}Design My Card{% endif %}
                     </a>
                 {% else %}
-                    <a href="{% url 'card_builder' %}" class="btn btn-primary rounded-pill px-3 py-2 fw-semibold">
+                    {% if not cards or user.is_staff or user.is_superuser %}
+                    <a href="{% url 'card_builder' %}" class="btn btn-primary rounded-pill px-3 py-2 fw-semibold" id="btnNavCreateCard">
                         <i class="bi bi-plus-lg me-1"></i> Create Card
                     </a>
+                    {% else %}
+                    <a href="{% url 'card_edit' card_id=cards.0.card_id %}" class="btn btn-outline-primary rounded-pill px-3 py-2 fw-semibold" id="btnNavEditCard">
+                        <i class="bi bi-pencil-square me-1"></i> Edit My Card
+                    </a>
+                    {% endif %}
                 {% endif %}
                 {% if user.is_authenticated %}
                 <button type="button" class="btn btn-outline-primary rounded-pill px-3 py-2 fw-semibold position-relative" onclick="switchMyCardsTab('inbox')" id="btnNavEnquiryInbox" title="Enquiry Inbox">
@@ -314,9 +320,11 @@
                     </a>
                     {% endif %}
                 {% else %}
+                    {% if not cards or user.is_staff or user.is_superuser %}
                     <a href="{% url 'card_builder' %}" class="btn btn-primary rounded-pill px-4 py-2 shadow-sm fw-semibold" id="btnHeaderAddCard">
                         <i class="bi bi-plus-circle me-1"></i> New Business Card
                     </a>
+                    {% endif %}
                 {% endif %}
             </div>
         </div>
@@ -402,33 +410,122 @@
 
         <!-- TAB 2: ANALYTICS DASHBOARD -->
         <div id="panelAnalytics" class="{% if active_tab != 'analytics' %}d-none{% endif %} mb-4">
-            <div class="card border-0 rounded-4 shadow-sm p-4 mb-4">
-                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-                    <div>
-                        <h5 class="fw-bold mb-0">Activity (Last 7 Days)</h5>
-                        <p class="text-muted small mb-0">Real-time views, action clicks, and callback enquiries across your cards.</p>
-                    </div>
-                    <span class="badge bg-light text-dark border rounded-pill px-3 py-2">
-                        Action Clicks: <strong>{{ total_clicks|default:0 }}</strong>
-                    </span>
+            <!-- Filters Row (Card + Time Range matching Reference Screenshot 2) -->
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <h5 class="fw-bold mb-0">Activity</h5>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <select class="form-select form-select-sm" style="width:auto;border-radius:10px;font-size:13px;font-weight:600;" onchange="window.location.href='?tab=analytics&card='+encodeURIComponent(this.value)+'&range={{ analytics_range }}'">
+                        <option value="">All Business Cards</option>
+                        {% for c in cards %}
+                        <option value="{{ c.card_id }}" {% if selected_analytics_card and selected_analytics_card.card_id == c.card_id %}selected{% endif %}>
+                            {{ c.owner_name|default:c.business_name }} ({{ c.slug }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <select class="form-select form-select-sm" style="width:auto;border-radius:10px;font-size:13px;font-weight:600;" onchange="window.location.href='?tab=analytics&card={% if selected_analytics_card %}{{ selected_analytics_card.card_id }}{% endif %}&range='+encodeURIComponent(this.value)">
+                        <option value="week" {% if analytics_range == 'week' %}selected{% endif %}>Last Week</option>
+                        <option value="month" {% if analytics_range == 'month' %}selected{% endif %}>This Month</option>
+                        <option value="all" {% if analytics_range == 'all' %}selected{% endif %}>All Time</option>
+                    </select>
                 </div>
-                <div class="row g-3 text-center mb-4">
+            </div>
+
+            <!-- 3 Colored Counters Card -->
+            <div class="card border-0 rounded-4 shadow-sm p-4 mb-3">
+                <div class="row g-3 text-center">
                     <div class="col-4">
                         <small class="text-muted fw-semibold d-block mb-1">Views</small>
-                        <div style="font-size:28px;font-weight:800;color:#EC4899;line-height:1.1;">{{ total_views|default:0 }}</div>
+                        <div style="font-size:32px;font-weight:800;color:#EC4899;line-height:1.1;">{{ analytics_views|default:0 }}</div>
                     </div>
                     <div class="col-4">
-                        <small class="text-muted fw-semibold d-block mb-1">Enquiries</small>
-                        <div style="font-size:28px;font-weight:800;color:#3B82F6;line-height:1.1;">{{ total_enquiries|default:0 }}</div>
+                        <small class="text-muted fw-semibold d-block mb-1">Leads</small>
+                        <div style="font-size:32px;font-weight:800;color:#3B82F6;line-height:1.1;">{{ analytics_leads|default:0 }}</div>
                     </div>
                     <div class="col-4">
                         <small class="text-muted fw-semibold d-block mb-1">Clicks</small>
-                        <div style="font-size:28px;font-weight:800;color:#10B981;line-height:1.1;">{{ total_clicks|default:0 }}</div>
+                        <div style="font-size:32px;font-weight:800;color:#10B981;line-height:1.1;">{{ analytics_clicks|default:0 }}</div>
                     </div>
                 </div>
-                <div style="position:relative;height:240px;width:100%;">
+            </div>
+
+            <!-- Multi-series Activity Chart -->
+            <div class="card border-0 rounded-4 shadow-sm p-4 mb-4">
+                <div class="d-flex flex-wrap align-items-center justify-content-center gap-3 mb-3 small text-muted">
+                    <span class="d-inline-flex align-items-center gap-1"><span style="width:14px;height:8px;background:#FCD34D;border-radius:2px;display:inline-block;"></span> Views</span>
+                    <span class="d-inline-flex align-items-center gap-1"><span style="width:14px;height:8px;background:#6EE7B7;border-radius:2px;display:inline-block;"></span> Clicks</span>
+                    <span class="d-inline-flex align-items-center gap-1"><span style="width:14px;height:8px;background:#99F6E4;border-radius:2px;display:inline-block;"></span> Click Through Rate</span>
+                    <span class="d-inline-flex align-items-center gap-1"><span style="width:14px;height:8px;background:#93C5FD;border-radius:2px;display:inline-block;"></span> Leads</span>
+                </div>
+                <div style="position:relative;height:250px;width:100%;">
                     <canvas id="myCardsAnalyticsChart"></canvas>
                 </div>
+            </div>
+
+            <!-- Top Events (Matching Screenshot 2) -->
+            <h5 class="fw-bold mb-3">Top Events</h5>
+            <div class="card border-0 rounded-4 shadow-sm overflow-hidden mb-4">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light text-muted small">
+                            <tr>
+                                <th class="ps-4 fw-semibold">Action / Event</th>
+                                <th class="text-end pe-4 fw-semibold">Events</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="ps-4">Clicks on Share Button</td>
+                                <td class="text-end pe-4 fw-bold">{{ event_share|default:0 }}</td>
+                            </tr>
+                            <tr>
+                                <td class="ps-4">Clicks on Main Action Button</td>
+                                <td class="text-end pe-4 fw-bold">{{ event_main|default:0 }}</td>
+                            </tr>
+                            <tr>
+                                <td class="ps-4">Clicks on WhatsApp Button</td>
+                                <td class="text-end pe-4 fw-bold">{{ event_whatsapp|default:0 }}</td>
+                            </tr>
+                            <tr>
+                                <td class="ps-4">Contact Downloads</td>
+                                <td class="text-end pe-4 fw-bold">{{ event_download|default:0 }}</td>
+                            </tr>
+                            <tr>
+                                <td class="ps-4">Contacts Exchanged</td>
+                                <td class="text-end pe-4 fw-bold">{{ event_exchanged|default:0 }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Top Performing Links (Matching Screenshots 3 & 4) -->
+            <h5 class="fw-bold mb-3">Top Performing Links</h5>
+            <div class="card border-0 rounded-4 shadow-sm overflow-hidden mb-4">
+                {% if analytics_links %}
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light text-muted small">
+                            <tr>
+                                <th class="ps-4 fw-semibold">Link / Channel</th>
+                                <th class="text-end pe-4 fw-semibold">Clicks</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for lnk in analytics_links %}
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="fw-semibold text-dark">{{ lnk.label }}</div>
+                                    <div class="text-muted small text-break">{{ lnk.value }}</div>
+                                </td>
+                                <td class="text-end pe-4 fw-bold">{{ lnk.clicks|default:0 }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="p-4 text-center text-muted small">Add phone, email, WhatsApp, website, or social links to your business card to track link clicks here.</div>
+                {% endif %}
             </div>
 
             <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
@@ -1246,20 +1343,23 @@ Your card is 100% pre-paid by {{ just_added_employee.company_name }}. Click the 
         const labels = {{ chart_labels_json|default:"[]"|safe }};
         const viewsData = {{ chart_views_json|default:"[]"|safe }};
         const clicksData = {{ chart_clicks_json|default:"[]"|safe }};
+        const ctrData = {{ chart_ctr_json|default:"[]"|safe }};
         const enquiriesData = {{ chart_enquiries_json|default:"[]"|safe }};
         myCardsChartInstance = new Chart(ctx, {
             type: 'line',
             data: {
                 labels: labels,
                 datasets: [
-                    { label: 'Views', data: viewsData, borderColor: '#EC4899', backgroundColor: 'rgba(236,72,153,0.1)', fill: true, tension: 0.3, borderWidth: 2 },
+                    { label: 'Views', data: viewsData, borderColor: '#F59E0B', backgroundColor: 'rgba(245,158,11,0.12)', fill: true, tension: 0.3, borderWidth: 2 },
                     { label: 'Clicks', data: clicksData, borderColor: '#10B981', tension: 0.3, borderWidth: 2 },
-                    { label: 'Enquiries', data: enquiriesData, borderColor: '#3B82F6', tension: 0.3, borderWidth: 2 }
+                    { label: 'Click Through Rate', data: ctrData, borderColor: '#2DD4BF', borderDash: [4, 4], tension: 0.3, borderWidth: 2 },
+                    { label: 'Leads', data: enquiriesData, borderColor: '#3B82F6', tension: 0.3, borderWidth: 2 }
                 ]
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
                 scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
             }
         });
