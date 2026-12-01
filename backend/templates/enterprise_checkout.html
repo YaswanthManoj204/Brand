@@ -413,8 +413,7 @@ a { color: inherit; text-decoration: none; }
           {% endif %}
 
           <button type="button" class="pill blue full" id="btnCompleteEnterprisePay" onclick="openRazorpayTestModal()">
-            <i class="bi bi-credit-card me-1"></i>
-            <span id="btnPayLabel">Pay ₹{{ selected_total_payable|floatformat:2 }} &amp; Activate {{ selected_name }}</span>
+            <span id="btnPayLabel">Pay Now</span>
           </button>
         </div>
       </div>
@@ -551,7 +550,7 @@ function selectBundle(el) {
   if (document.getElementById('summaryBasePrice')) document.getElementById('summaryBasePrice').textContent = `₹${price.toFixed(2)}`;
   if (document.getElementById('summaryGstAmount')) document.getElementById('summaryGstAmount').textContent = `₹${gstAmt}`;
   document.getElementById('summaryTotalPrice').textContent = `₹${totalPayable}`;
-  document.getElementById('btnPayLabel').textContent = `Pay ₹${totalPayable} & Activate ${title}`;
+  document.getElementById('btnPayLabel').textContent = 'Pay Now';
   const rzpAmt = document.getElementById('rzpAmountLabel');
   const rzpDesc = document.getElementById('rzpOrderDesc');
   const rzpBtn = document.getElementById('rzpConfirmBtnText');

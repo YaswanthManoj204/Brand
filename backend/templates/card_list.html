@@ -897,19 +897,19 @@
             </p>
             <div class="d-flex align-items-center justify-content-center gap-2 flex-wrap">
                 {% if enterprise_quota.is_enterprise and enterprise_quota.is_ceo %}
-                <a href="{% url 'card_builder' %}?new=1" class="btn btn-primary btn-lg rounded-pill px-4 shadow">
+                <a href="{% url 'card_builder' %}?new=1" class="btn btn-primary rounded-pill px-4 py-2 fw-semibold shadow-sm">
                     <i class="bi bi-person-plus me-1"></i> Add My Business Card
                 </a>
                 {% if enterprise_quota.has_nfc %}
-                <a href="{% url 'card_builder' %}?new=1&open_nfc=1" class="btn btn-info text-dark btn-lg rounded-pill px-4 shadow fw-bold">
+                <a href="{% url 'card_builder' %}?new=1&open_nfc=1" class="btn btn-info text-dark rounded-pill px-4 py-2 shadow-sm fw-bold">
                     <i class="bi bi-broadcast me-1"></i> Generate My NFC Card
                 </a>
                 {% endif %}
-                <button type="button" class="btn btn-outline-primary btn-lg rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#addUserModal">
+                <button type="button" class="btn btn-outline-primary rounded-pill px-4 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#addUserModal">
                     <i class="bi bi-person-plus-fill me-1"></i> Add User
                 </button>
                 {% else %}
-                <a href="{% url 'card_builder' %}" class="btn btn-primary btn-lg rounded-pill px-4 shadow">
+                <a href="{% url 'card_builder' %}" class="btn btn-primary rounded-pill px-4 py-2 fw-semibold shadow-sm">
                     <i class="bi bi-plus-circle me-1"></i> Create Your First Card
                 </a>
                 {% endif %}
