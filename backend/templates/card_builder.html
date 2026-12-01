@@ -2738,9 +2738,38 @@
       }
 
       #walletStudioContainer {
-        padding: 20px 14px;
+        padding: 18px 14px;
+        width: 100%;
         max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
         overflow-x: hidden;
+        border-radius: 20px;
+      }
+
+      .wallet-main-grid,
+      .wallet-preview-column,
+      .wallet-controls-column {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+      }
+
+      .wallet-pass-card {
+        width: 100%;
+        max-width: 100%;
+        border-radius: 22px;
+        box-sizing: border-box;
+      }
+
+      .wallet-pass-header,
+      .wallet-pass-banner,
+      .wallet-pass-body {
+        padding-left: 16px;
+        padding-right: 16px;
+        max-width: 100%;
+        box-sizing: border-box;
       }
 
       .wallet-type-toggle {
@@ -2751,7 +2780,7 @@
       .wallet-type-btn {
         flex: 1;
         justify-content: center;
-        padding: 10px 10px;
+        padding: 10px 8px;
         font-size: 13px;
       }
 
@@ -2759,6 +2788,20 @@
       .wallet-pull-select {
         width: 100%;
         max-width: 100%;
+        min-width: 0;
+      }
+
+      .wallet-colors-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        width: 100%;
+      }
+
+      .wallet-color-card {
+        width: 100%;
+        min-width: 0;
+        height: 76px;
       }
 
       .wallet-asset-box {
@@ -2766,10 +2809,18 @@
         gap: 12px;
       }
 
-      .wallet-color-card {
-        flex: 1 1 72px;
-        min-width: 72px;
-        width: auto;
+      .wallet-asset-info {
+        min-width: 0;
+        flex: 1 1 180px;
+      }
+
+      #walletStudioContainer .pill {
+        white-space: normal !important;
+        text-align: center;
+        height: auto;
+        line-height: 1.3;
+        padding: 12px 16px !important;
+        font-size: 14px !important;
       }
     }
 
