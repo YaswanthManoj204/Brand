@@ -1093,7 +1093,7 @@
 
     .ph-banner {
       height: 98px;
-      background: #f8fafc url('/static/img/card-doodle-bg.jpg') center/cover no-repeat;
+      background: #f8fafc url('/static/img/demo-banner.jpg') center/cover no-repeat;
       border-radius: 0 0 14px 14px;
       flex-shrink: 0;
     }
@@ -1120,6 +1120,13 @@
       font-size: 16px;
       display: grid;
       place-items: center;
+      overflow: hidden;
+    }
+    .ph-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
 
     .ph-logo-badge {
@@ -1231,13 +1238,16 @@
     .ph-tile {
       height: 54px;
       border-radius: 10px;
-      background: #f1f5f9 url('/static/img/card-doodle-bg.jpg') center/cover no-repeat;
+      background: #f1f5f9;
       border: 1px solid #E2E8F0;
-      display: grid;
-      place-items: center;
-      font-weight: 700;
-      font-size: 13px;
-      color: rgba(15, 23, 42, .45);
+      overflow: hidden;
+      display: block;
+    }
+    .ph-tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
     }
 
     .ph-sticky-bar {
@@ -2435,7 +2445,9 @@
             <div class="ph">
               <div class="ph-banner"></div>
               <div class="ph-top-row">
-                <div class="ph-avatar">AR</div>
+                <div class="ph-avatar">
+                  <img src="{% static 'img/demo-avatar.jpg' %}" alt="Anita Raj">
+                </div>
                 <div class="ph-logo-badge">
                   <img src="{% static 'img/qkbiz-logo.png' %}" alt="Smartb">
                 </div>
@@ -2455,8 +2467,8 @@
                   <span class="ph-tab-idle"><i class="bi bi-play-btn"></i> YouTube</span>
                 </div>
                 <div class="ph-tiles">
-                  <div class="ph-tile">01</div>
-                  <div class="ph-tile">02</div>
+                  <div class="ph-tile"><img src="{% static 'img/demo-gallery-1.jpg' %}" alt="Interior Lounge"></div>
+                  <div class="ph-tile"><img src="{% static 'img/demo-gallery-2.jpg' %}" alt="Bespoke Kitchen"></div>
                 </div>
               </div>
               <div class="ph-sticky-bar">
