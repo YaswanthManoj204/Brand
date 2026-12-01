@@ -2716,7 +2716,7 @@ class FrontendFlowTests(TestCase):
 
         req_local = rf.get('/card/raj/', HTTP_HOST='192.168.1.34:8000')
         share_url_local = get_shareable_url(req_local, f'/card/{card.slug}/')
-        self.assertEqual(share_url_local, 'http://raj.192.168.1.34.nip.io:8000/')
+        self.assertEqual(share_url_local, 'http://raj.192-168-1-34.nip.io:8000/')
 
         # 2. Verify Card Preview Page displays the local server link
         expected_lan = get_lan_ip() or '127.0.0.1'
@@ -2757,18 +2757,18 @@ class FrontendFlowTests(TestCase):
         self.assertContains(missing_res, 'Card Not Found', status_code=404)
         self.assertContains(missing_res, 'unknown-person.192.168.1.34:8000', status_code=404)
 
-        # 7. Verify AWS Hosting Mode (Public EC2 IP uses <slug>.<ip>.nip.io, EC2 DNS uses /card/<slug>/)
+        # 7. Verify AWS Hosting Mode (Public EC2 IP uses <slug>.<ip-dashed>.nip.io, EC2 DNS uses /card/<slug>/)
         req_aws_ip = rf.get('/card/raj/', HTTP_HOST='54.210.12.34:8000')
         share_url_aws_ip = get_shareable_url(req_aws_ip, f'/card/{card.slug}/')
-        self.assertEqual(share_url_aws_ip, 'http://raj.54.210.12.34.nip.io:8000/')
+        self.assertEqual(share_url_aws_ip, 'http://raj.54-210-12-34.nip.io:8000/')
         qr_url_aws_ip = get_qr_target_url(card, request=req_aws_ip)
-        self.assertEqual(qr_url_aws_ip, 'http://raj.54.210.12.34.nip.io:8000/')
+        self.assertEqual(qr_url_aws_ip, 'http://raj.54-210-12-34.nip.io:8000/')
 
-        # Verify nip.io subdomain routes directly to the business card & QR code
-        sub_res_aws_nip = self.client.get('/', HTTP_HOST='raj.54.210.12.34.nip.io:8000')
+        # Verify hyphenated nip.io subdomain routes directly to the business card & QR code
+        sub_res_aws_nip = self.client.get('/', HTTP_HOST='raj.54-210-12-34.nip.io:8000')
         self.assertEqual(sub_res_aws_nip.status_code, 200)
         self.assertContains(sub_res_aws_nip, 'Raj Luxury Studio')
-        sub_qr_aws_nip = self.client.get('/qr.png', HTTP_HOST='raj.54.210.12.34.nip.io:8000')
+        sub_qr_aws_nip = self.client.get('/qr.png', HTTP_HOST='raj.54-210-12-34.nip.io:8000')
         self.assertEqual(sub_qr_aws_nip.status_code, 200)
         self.assertEqual(sub_qr_aws_nip['Content-Type'], 'image/png')
 
@@ -2778,26 +2778,26 @@ class FrontendFlowTests(TestCase):
         qr_url_aws_dns = get_qr_target_url(card, request=req_aws_dns)
         self.assertEqual(qr_url_aws_dns, 'http://ec2-54-210-12-34.compute-1.amazonaws.com:8000/card/raj/')
 
-        # 8. Verify Subdomain Editing on Card Preview page
+        # 8. Verify Subdomain Editing on Card Preview page (including digit-ending slug like yaswanth-manoj-3)
         edit_sub_res = self.client.post(
             reverse('card_preview', kwargs={'card_id': card.card_id}),
-            {'action': 'update_subdomain', 'new_subdomain': 'raj-studio'},
+            {'action': 'update_subdomain', 'new_subdomain': 'raj-studio-3'},
             HTTP_HOST='54.210.12.34:8000'
         )
         self.assertEqual(edit_sub_res.status_code, 302)
         card.refresh_from_db()
-        self.assertEqual(card.slug, 'raj-studio')
+        self.assertEqual(card.slug, 'raj-studio-3')
 
         # Preview page & QR target URL now reflect the updated subdomain
         preview_after_sub = self.client.get(
             reverse('card_preview', kwargs={'card_id': card.card_id}),
             HTTP_HOST='54.210.12.34:8000'
         )
-        self.assertContains(preview_after_sub, 'http://raj-studio.54.210.12.34.nip.io:8000/')
+        self.assertContains(preview_after_sub, 'http://raj-studio-3.54-210-12-34.nip.io:8000/')
         self.assertContains(preview_after_sub, 'btnToggleSubdomainEdit')
         self.assertEqual(
             get_qr_target_url(card, request=rf.get('/', HTTP_HOST='54.210.12.34:8000')),
-            'http://raj-studio.54.210.12.34.nip.io:8000/'
+            'http://raj-studio-3.54-210-12-34.nip.io:8000/'
         )
 
         # Reserved subdomain rejection
@@ -2808,7 +2808,7 @@ class FrontendFlowTests(TestCase):
         )
         self.assertEqual(bad_sub_res.status_code, 302)
         card.refresh_from_db()
-        self.assertEqual(card.slug, 'raj-studio')
+        self.assertEqual(card.slug, 'raj-studio-3')
 
     def test_nfc_order_and_status_dropdown_email_notifications_flow(self):
         """

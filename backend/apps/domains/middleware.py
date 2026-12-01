@@ -79,8 +79,8 @@ class SubdomainRoutingMiddleware:
         """
         host = host.split(':')[0].strip().lower()
 
-        # 1. Pure IP address or bare IP wildcard host (e.g. 54.210.12.34, 54.210.12.34.nip.io, 127.0.0.1) -> No subdomain
-        if re.match(r'^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(?:\.(?:nip|sslip|xip)\.io)?$', host):
+        # 1. Pure IP address or bare IP wildcard host (e.g. 54.210.12.34, 54.210.12.34.nip.io, 54-210-12-34.nip.io, 127.0.0.1) -> No subdomain
+        if re.match(r'^\d{1,3}(?:\.|-)\d{1,3}(?:\.|-)\d{1,3}(?:\.|-)\d{1,3}(?:\.(?:nip|sslip|xip)\.io)?$', host):
             return None
 
         # 2. AWS platform hostnames (e.g. ec2-xx-xx.compute-1.amazonaws.com, *.elasticbeanstalk.com) -> No subdomain
@@ -88,8 +88,8 @@ class SubdomainRoutingMiddleware:
             if host.endswith(aws_suffix):
                 return None
 
-        # 3. Subdomain on server IP or nip.io/sslip.io (e.g. raj.54.66.177.57 or raj.54.66.177.57.nip.io)
-        ip_sub_match = re.match(r'^([a-zA-Z0-9_\-]+)\.\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(?:\.(?:nip|sslip|xip)\.io)?$', host)
+        # 3. Subdomain on server IP or nip.io/sslip.io (e.g. raj.54.66.177.57, raj.54-66-177-57.nip.io)
+        ip_sub_match = re.match(r'^([a-zA-Z0-9_\-]+)\.\d{1,3}(?:\.|-)\d{1,3}(?:\.|-)\d{1,3}(?:\.|-)\d{1,3}(?:\.(?:nip|sslip|xip)\.io)?$', host)
         if ip_sub_match:
             return ip_sub_match.group(1).lower()
 
