@@ -64,12 +64,25 @@
         @media (max-width: 576px) {
             .navbar .container { flex-wrap: wrap; gap: 10px; }
             .navbar .d-flex.align-items-center { flex-wrap: wrap; gap: 6px !important; width: 100%; justify-content: flex-start; }
-            .navbar .btn { white-space: nowrap; font-size: 12.5px !important; padding: 6px 12px !important; }
+            .navbar .btn { white-space: nowrap !important; font-size: 12.5px !important; padding: 6px 12px !important; }
             .stat-card { padding: 14px; }
             .card-item-actions { flex-wrap: wrap; gap: 6px; }
             #myCardsDashboardTabs .nav-link { font-size: 13px; padding: 8px 14px !important; white-space: nowrap; }
             .card.rounded-4.p-4 { padding: 16px !important; }
-            .card.rounded-4 .btn { white-space: normal; text-align: center; font-size: 13px; }
+            .card.rounded-4 .btn,
+            #btnHeaderAddUser,
+            #btnHeaderMyCard,
+            #btnHeaderCreateMyCard,
+            #btnHeaderAddCard {
+                white-space: nowrap !important;
+                font-size: 12.5px !important;
+                padding: 8px 14px !important;
+            }
+            .d-flex.align-items-center.gap-2:has(#btnHeaderAddUser),
+            .d-flex.align-items-center.gap-2:has(#btnHeaderAddCard) {
+                flex-wrap: wrap !important;
+                gap: 8px !important;
+            }
         }
         .navbar {
             background: #ffffff;
@@ -301,8 +314,8 @@
         <!-- CEO Own Card Action Callout -->
         <div class="card border-0 rounded-4 shadow-sm mb-4 p-4 text-white position-relative overflow-hidden" style="background: linear-gradient(135deg, #0284C7 0%, #0369A1 100%);">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
-                <div class="d-flex align-items-center gap-3">
-                    <div class="rounded-circle bg-white text-primary d-grid place-items-center fs-3 shadow-sm" style="width: 52px; height: 52px; display: grid;">
+                <div class="d-flex align-items-start align-items-sm-center gap-3">
+                    <div class="rounded-circle bg-white text-primary fs-4 shadow-sm flex-shrink-0" style="width: 48px; height: 48px; display: grid; place-items: center;">
                         <i class="bi bi-person-badge-fill"></i>
                     </div>
                     <div>
