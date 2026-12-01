@@ -613,26 +613,66 @@ def enterprise_company(request):
     })
 
 
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+
+GST_RATE_PERCENT = Decimal('18')
+
+
+def calculate_gst_breakdown(base_amount):
+    """Independently calculates 18% GST and final payable amount rounded to 2 decimal places."""
+    base = Decimal(str(base_amount or 0)).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+    gst_amount = (base * GST_RATE_PERCENT / Decimal('100')).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+    total_amount = (base + gst_amount).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+    return {
+        'base_amount': base,
+        'gst_rate': 18,
+        'gst_amount': gst_amount,
+        'total_amount': total_amount,
+    }
+
+
+def _parse_decimal_amount(raw_val):
+    try:
+        return Decimal(str(raw_val).strip()).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+    except (InvalidOperation, TypeError, ValueError):
+        return None
+
+
 def enterprise_checkout(request):
     """
     Enterprise bundle selection (5, 10, 15 digital cards & 5, 10, 15 cards + NFC) & simulated payment page.
     """
     bundle_map = {}
+    enriched_bundles = []
     for b in ENTERPRISE_BUNDLES:
-        bundle_map[str(b['id'])] = b
+        b_copy = dict(b)
+        b_gst = calculate_gst_breakdown(b['price'])
+        b_copy['gst_amount'] = b_gst['gst_amount']
+        b_copy['total_payable'] = b_gst['total_amount']
+        enriched_bundles.append(b_copy)
+        bundle_map[str(b['id'])] = b_copy
         # Fallback numeric map for cards count e.g. '5' -> 5 digital
         if not b['has_nfc']:
-            bundle_map[str(b['cards'])] = b
+            bundle_map[str(b['cards'])] = b_copy
 
     raw_choice = str(request.GET.get('bundle') or request.POST.get('bundle_size') or '5').strip()
-    selected = bundle_map.get(raw_choice) or bundle_map.get('5') or ENTERPRISE_BUNDLES[0]
+    selected = bundle_map.get(raw_choice) or bundle_map.get('5') or enriched_bundles[0]
+    selected_gst = calculate_gst_breakdown(selected['price'])
 
     if request.method == 'POST':
         if not request.user.is_authenticated:
             next_target = f"{reverse('enterprise_checkout')}?bundle={selected['id']}"
             return redirect(f"{reverse('login')}?next={next_target}")
 
+        submitted_amt = request.POST.get('payable_amount')
+        if submitted_amt is not None and str(submitted_amt).strip() != '':
+            parsed_amt = _parse_decimal_amount(submitted_amt)
+            if parsed_amt is None or parsed_amt != selected_gst['total_amount']:
+                messages.error(request, 'Payment amount mismatch detected. Please try again without modifying checkout totals.')
+                return redirect(f"{reverse('enterprise_checkout')}?bundle={selected['id']}")
+
         bundle_info = selected
+        final_payable = int(selected_gst['total_amount']) if selected_gst['total_amount'] == selected_gst['total_amount'].to_integral_value() else float(selected_gst['total_amount'])
         plan, _ = UserPlan.objects.get_or_create(user=request.user)
         existing_cards = BusinessCard.objects.filter(user=request.user).count()
         if plan.plan_type == 'enterprise':
@@ -643,7 +683,7 @@ def enterprise_checkout(request):
         plan.is_ceo = True
         plan.enterprise_parent = None
         plan.nfc_card_limit = (getattr(plan, 'nfc_card_limit', 0) or 0) + bundle_info['nfc_cards']
-        plan.total_paid = (plan.total_paid or 0) + bundle_info['price']
+        plan.total_paid = (plan.total_paid or 0) + int(round(float(selected_gst['total_amount'])))
         plan.plan_name = f"{bundle_info['title']} (Yearly)"
         plan.billing_cycle = 'yearly'
         if not plan.expires_at:
@@ -678,12 +718,12 @@ def enterprise_checkout(request):
         if bundle_info['has_nfc']:
             messages.success(
                 request,
-                f"🎉 Enterprise Bundle Activated! You can now add your business card, generate your custom NFC card, and invite up to {bundle_info['cards'] - 1} team members."
+                f"🎉 Enterprise Bundle Activated (₹{selected_gst['total_amount']:.2f} incl. 18% GST)! You can now add your business card, generate your custom NFC card, and invite up to {bundle_info['cards'] - 1} team members."
             )
         else:
             messages.success(
                 request,
-                f"🎉 Enterprise Plan Activated! You can now add your business card and invite up to {bundle_info['cards'] - 1} team members."
+                f"🎉 Enterprise Plan Activated (₹{selected_gst['total_amount']:.2f} incl. 18% GST)! You can now add your business card and invite up to {bundle_info['cards'] - 1} team members."
             )
         return redirect('card_list')
 
@@ -693,14 +733,17 @@ def enterprise_checkout(request):
         if up:
             plan_company_name = up.company_name
     return render(request, 'enterprise_checkout.html', {
-        'bundles': ENTERPRISE_BUNDLES,
+        'bundles': enriched_bundles,
         'selected_bundle': selected['id'],
         'selected_bundle_obj': selected,
         'selected_cards': selected['cards'],
         'selected_nfc_cards': selected['nfc_cards'],
         'selected_has_nfc': selected['has_nfc'],
         'selected_name': selected['title'],
-        'selected_price': selected['price'],
+        'selected_price': selected_gst['base_amount'],
+        'selected_gst_rate': selected_gst['gst_rate'],
+        'selected_gst_amount': selected_gst['gst_amount'],
+        'selected_total_payable': selected_gst['total_amount'],
         'selected_per_card': selected['per_card'],
         'selected_team_cards': selected['team_cards'],
         'company_name': plan_company_name,
@@ -722,7 +765,9 @@ def enterprise_topup(request):
     if extra_cards < 1:
         extra_cards = 1
 
-    total_cost = extra_cards * get_extra_card_price()
+    base_cost = extra_cards * get_extra_card_price()
+    topup_gst = calculate_gst_breakdown(base_cost)
+    total_cost = int(round(float(topup_gst['total_amount'])))
     plan, _ = UserPlan.objects.get_or_create(user=request.user)
     if plan.plan_type != 'enterprise':
         plan.plan_type = 'enterprise'
@@ -734,7 +779,7 @@ def enterprise_topup(request):
 
     messages.success(
         request,
-        f"Payment of ₹{total_cost} confirmed! Added +{extra_cards} user slot(s). New limit: {plan.card_limit} users."
+        f"Payment of ₹{topup_gst['total_amount']:.2f} (incl. 18% GST) confirmed! Added +{extra_cards} user slot(s). New limit: {plan.card_limit} users."
     )
     redirect_target = request.POST.get('next') or request.GET.get('next') or 'card_list'
     return redirect(redirect_target)
@@ -1642,7 +1687,7 @@ def card_builder(request, card_id=None):
                         'text_color': (request.POST.get('nfc_text_color') if 'nfc_text_color' in request.POST else existing_nfc.get('text_color', '')).strip(),
                         'website': (request.POST.get('nfc_website') or request.POST.get('website') or request.POST.get('existing_website') or existing_nfc.get('website') or 'www.qkbiz.in').strip(),
                         'company_name': (request.POST.get('nfc_company_name') or request.POST.get('business_name') or existing_nfc.get('company_name') or company_name_val).strip(),
-                        'pass_tagline': (request.POST.get('nfc_pass_tagline') or existing_nfc.get('pass_tagline') or 'Qkbiz Smart Pass').strip(),
+                        'pass_tagline': (request.POST.get('nfc_pass_tagline') or existing_nfc.get('pass_tagline') or 'Smartb Smart Pass').strip(),
                         'chip_spec': (request.POST.get('nfc_chip_spec') or existing_nfc.get('chip_spec') or 'NTAG216 · 888 BYTES').strip(),
                         'back_tagline': (request.POST.get('nfc_back_tagline') or existing_nfc.get('back_tagline') or 'SMART CONTACTLESS TOUCHPOINT').strip(),
                         'tap_hint': (request.POST.get('nfc_tap_hint') or existing_nfc.get('tap_hint') or 'Tap against any smartphone to open card').strip(),
@@ -1656,7 +1701,21 @@ def card_builder(request, card_id=None):
                     if is_direct_publish:
                         layout_config['nfc_card']['published_at'] = timezone.now().strftime('%d %b %Y, %I:%M %p')
         else:
-            paid_amount = pricing_inst.personal_nfc_price if nfc_ordered else pricing_inst.personal_digital_price
+            existing_nfc_personal = (target_card.layout_config.get('nfc_card') or {}) if (target_card and target_card.layout_config and isinstance(target_card.layout_config, dict)) else {}
+            is_nfc_upgrade = bool(target_card and nfc_ordered and not existing_nfc_personal.get('ordered'))
+            if is_nfc_upgrade:
+                base_amount = pricing_inst.personal_nfc_upgrade_price
+            elif nfc_ordered:
+                base_amount = pricing_inst.personal_nfc_price
+            else:
+                base_amount = pricing_inst.personal_digital_price
+            gst_breakdown = calculate_gst_breakdown(base_amount)
+            paid_amount = float(gst_breakdown['total_amount'])
+            if razorpay_payment_id and request.POST.get('razorpay_amount'):
+                parsed_rzp_amt = _parse_decimal_amount(request.POST.get('razorpay_amount'))
+                if parsed_rzp_amt is None or (base_amount > 0 and parsed_rzp_amt not in (gst_breakdown['total_amount'], gst_breakdown['base_amount'])):
+                    messages.error(request, 'Invalid payment amount detected. Payment could not be verified.')
+                    return redirect('card_builder')
             plan_label = 'Personal Pro + Physical NFC Card (Yearly)' if nfc_ordered else 'Personal Pro Digital (Yearly)'
             personal_expires_at = timezone.now() + timedelta(days=365)
             if razorpay_payment_id or not target_card:
@@ -1665,6 +1724,9 @@ def card_builder(request, card_id=None):
                 layout_config['payment_receipt'] = {
                     'gateway': 'Razorpay (Demo)',
                     'payment_id': razorpay_payment_id,
+                    'base_amount': float(gst_breakdown['base_amount']),
+                    'gst_rate': 18,
+                    'gst_amount': float(gst_breakdown['gst_amount']),
                     'amount': paid_amount,
                     'currency': 'INR',
                     'status': 'captured',
@@ -1690,7 +1752,7 @@ def card_builder(request, card_id=None):
                         'text_color': (request.POST.get('nfc_text_color') or '').strip(),
                         'website': (request.POST.get('nfc_website') or request.POST.get('website') or request.POST.get('existing_website') or 'www.qkbiz.in').strip(),
                         'company_name': (request.POST.get('nfc_company_name') or request.POST.get('business_name') or '').strip(),
-                        'pass_tagline': (request.POST.get('nfc_pass_tagline') or 'Qkbiz Smart Pass').strip(),
+                        'pass_tagline': (request.POST.get('nfc_pass_tagline') or 'Smartb Smart Pass').strip(),
                         'chip_spec': (request.POST.get('nfc_chip_spec') or 'NTAG216 · 888 BYTES').strip(),
                         'back_tagline': (request.POST.get('nfc_back_tagline') or 'SMART CONTACTLESS TOUCHPOINT').strip(),
                         'tap_hint': (request.POST.get('nfc_tap_hint') or 'Tap against any smartphone to open card').strip(),
@@ -1735,7 +1797,7 @@ def card_builder(request, card_id=None):
                                 'text_color': (request.POST.get('nfc_text_color') if 'nfc_text_color' in request.POST else layout_config['nfc_card'].get('text_color', '')).strip(),
                                 'website': (request.POST.get('nfc_website') or layout_config['nfc_card'].get('website', 'www.qkbiz.in')).strip(),
                                 'company_name': (request.POST.get('nfc_company_name') or layout_config['nfc_card'].get('company_name', '')).strip(),
-                                'pass_tagline': (request.POST.get('nfc_pass_tagline') or layout_config['nfc_card'].get('pass_tagline', 'Qkbiz Smart Pass')).strip(),
+                                'pass_tagline': (request.POST.get('nfc_pass_tagline') or layout_config['nfc_card'].get('pass_tagline', 'Smartb Smart Pass')).strip(),
                                 'chip_spec': (request.POST.get('nfc_chip_spec') or layout_config['nfc_card'].get('chip_spec', 'NTAG216 · 888 BYTES')).strip(),
                                 'back_tagline': (request.POST.get('nfc_back_tagline') or layout_config['nfc_card'].get('back_tagline', 'SMART CONTACTLESS TOUCHPOINT')).strip(),
                                 'tap_hint': (request.POST.get('nfc_tap_hint') or layout_config['nfc_card'].get('tap_hint', 'Tap against any smartphone to open card')).strip(),
@@ -2038,14 +2100,51 @@ def card_publish_nfc(request, card_id):
     return redirect('card_preview', card_id=card.card_id)
 
 
+def _get_client_ip(request):
+    xff = (request.META.get('HTTP_X_FORWARDED_FOR') or '').strip()
+    if xff:
+        return xff.split(',')[0].strip()[:45]
+    return (request.META.get('REMOTE_ADDR') or '').strip()[:45] or None
+
+
+def _get_user_accessible_cards(user):
+    """Returns a queryset of BusinessCard objects owned/managed by `user`."""
+    if not user or not user.is_authenticated:
+        return BusinessCard.objects.none()
+    if user.is_superuser or user.is_staff:
+        return BusinessCard.objects.all().order_by('-created_at')
+    enterprise_quota = _get_enterprise_quota(user)
+    if enterprise_quota['is_enterprise'] and enterprise_quota['is_ceo']:
+        emp_user_ids = list(
+            UserPlan.objects.filter(enterprise_parent=user).values_list('user_id', flat=True)
+        )
+        return BusinessCard.objects.filter(
+            Q(user=user) | Q(user_id__in=emp_user_ids)
+        ).order_by('-created_at')
+    return BusinessCard.objects.filter(user=user).order_by('-created_at')
+
+
+def _user_owns_card(user, card):
+    """Strict backend ownership check for card and enquiry access."""
+    if not user or not user.is_authenticated or not card:
+        return False
+    if user.is_superuser or user.is_staff:
+        return True
+    if card.user_id == user.id:
+        return True
+    return UserPlan.objects.filter(user_id=card.user_id, enterprise_parent=user).exists()
+
+
 @login_required(login_url='login')
 def card_list(request):
     """
     SaaS Business Cards Manager:
-    Lists all cards with status, views, preview link, edit in builder, and delete options.
+    Lists all cards with status, views, preview link, edit in builder, delete options,
+    real-time analytics dashboard, and owner-scoped enquiry inbox.
     For Enterprise CEO, also manages team members / employees, quotas, and invitation links.
     """
     import urllib.parse
+    from django.db.models import Count, Max
     enterprise_quota = _get_enterprise_quota(request.user)
     employees = []
 
@@ -2074,28 +2173,106 @@ def card_list(request):
                 'share_link': share_link,
                 'created_at': ep.created_at,
             })
-    elif request.user.is_authenticated and (request.user.is_superuser or request.user.is_staff):
-        cards = BusinessCard.objects.all().order_by('-created_at')
-    elif request.user.is_authenticated:
-        cards = BusinessCard.objects.filter(user=request.user).order_by('-created_at')
     else:
-        cards = BusinessCard.objects.all().order_by('-created_at')
+        cards = _get_user_accessible_cards(request.user)
 
     cards_list = list(cards)
+    card_ids = [c.id for c in cards_list]
+
+    # Card-wise & aggregate real analytics from CardAnalyticsEvent and CardLead
+    click_event_types = ['share_click', 'main_action_click', 'whatsapp_click', 'contact_download', 'contact_exchange']
+    unique_by_card = dict(
+        CardAnalyticsEvent.objects.filter(card_id__in=card_ids, event_type='view')
+        .exclude(ip_address__isnull=True)
+        .values('card_id')
+        .annotate(cnt=Count('ip_address', distinct=True))
+        .values_list('card_id', 'cnt')
+    ) if card_ids else {}
+    clicks_by_card = dict(
+        CardAnalyticsEvent.objects.filter(card_id__in=card_ids, event_type__in=click_event_types)
+        .values('card_id')
+        .annotate(cnt=Count('id'))
+        .values_list('card_id', 'cnt')
+    ) if card_ids else {}
+    leads_by_card = dict(
+        CardLead.objects.filter(card_id__in=card_ids)
+        .values('card_id')
+        .annotate(cnt=Count('id'))
+        .values_list('card_id', 'cnt')
+    ) if card_ids else {}
+    unread_by_card = dict(
+        CardLead.objects.filter(card_id__in=card_ids, is_read=False)
+        .values('card_id')
+        .annotate(cnt=Count('id'))
+        .values_list('card_id', 'cnt')
+    ) if card_ids else {}
+    last_event_by_card = dict(
+        CardAnalyticsEvent.objects.filter(card_id__in=card_ids)
+        .values('card_id')
+        .annotate(last_at=Max('created_at'))
+        .values_list('card_id', 'last_at')
+    ) if card_ids else {}
+
     for c in cards_list:
         try:
             c.share_url = get_shareable_url(request, reverse('card_standalone', kwargs={'slug': c.slug}))
         except Exception:
             c.share_url = c.subdomain_url
+        c.unique_visitors_count = unique_by_card.get(c.id, 0)
+        c.clicks_count = clicks_by_card.get(c.id, 0)
+        c.enquiries_count = leads_by_card.get(c.id, 0)
+        c.unread_enquiries_count = unread_by_card.get(c.id, 0)
+        c.last_activity_at = last_event_by_card.get(c.id) or c.updated_at
 
     total_views = sum(c.views_count for c in cards_list) if cards_list else 0
     published_count = sum(1 for c in cards_list if c.is_published) if cards_list else 0
+    unique_visitors = (
+        CardAnalyticsEvent.objects.filter(card_id__in=card_ids, event_type='view')
+        .exclude(ip_address__isnull=True)
+        .values('ip_address')
+        .distinct()
+        .count()
+        if card_ids else 0
+    )
+    total_clicks = sum(c.clicks_count for c in cards_list) if cards_list else 0
+
+    enquiries = (
+        CardLead.objects.filter(card_id__in=card_ids).select_related('card').order_by('-created_at')
+        if card_ids else CardLead.objects.none()
+    )
+    total_enquiries = enquiries.count() if card_ids else 0
+    unread_enquiries_count = enquiries.filter(is_read=False).count() if card_ids else 0
+
+    # 7-day activity chart (real DB counts, no fabricated numbers)
+    today = timezone.localdate()
+    chart_labels, chart_views, chart_clicks, chart_enquiries = [], [], [], []
+    for i in range(6, -1, -1):
+        d = today - timedelta(days=i)
+        chart_labels.append(d.strftime('%b %d'))
+        if card_ids:
+            chart_views.append(
+                CardAnalyticsEvent.objects.filter(card_id__in=card_ids, event_type='view', created_at__date=d).count()
+            )
+            chart_clicks.append(
+                CardAnalyticsEvent.objects.filter(card_id__in=card_ids, event_type__in=click_event_types, created_at__date=d).count()
+            )
+            chart_enquiries.append(
+                CardLead.objects.filter(card_id__in=card_ids, created_at__date=d).count()
+            )
+        else:
+            chart_views.append(0)
+            chart_clicks.append(0)
+            chart_enquiries.append(0)
+
     show_upgrade_modal = (
         request.GET.get('upgrade') == '1'
         and enterprise_quota['is_enterprise']
         and enterprise_quota['limit_reached']
     )
     just_added = request.session.pop('just_added_employee', None)
+    active_tab = request.GET.get('tab', 'cards')
+    if active_tab not in ('cards', 'analytics', 'inbox'):
+        active_tab = 'cards'
 
     return render(request, 'card_list.html', {
         'cards': cards_list,
@@ -2103,12 +2280,92 @@ def card_list(request):
         'employees_count': len(employees),
         'total_count': len(cards_list),
         'total_views': total_views,
+        'unique_visitors': unique_visitors,
+        'total_clicks': total_clicks,
+        'total_enquiries': total_enquiries,
+        'unread_enquiries_count': unread_enquiries_count,
+        'enquiries': enquiries,
         'published_count': published_count,
+        'chart_labels_json': json.dumps(chart_labels),
+        'chart_views_json': json.dumps(chart_views),
+        'chart_clicks_json': json.dumps(chart_clicks),
+        'chart_enquiries_json': json.dumps(chart_enquiries),
+        'active_tab': active_tab,
         'enterprise_quota': enterprise_quota,
         'bundles': ENTERPRISE_BUNDLES,
         'extra_card_price': EXTRA_CARD_PRICE_INR,
         'show_upgrade_modal': show_upgrade_modal,
         'just_added_employee': just_added,
+    })
+
+
+@login_required(login_url='login')
+def card_enquiry_detail(request, lead_id):
+    """
+    Returns full enquiry details as JSON and marks it as read for the card owner.
+    Enforces strict backend ownership verification.
+    """
+    lead = get_object_or_404(CardLead.objects.select_related('card'), pk=lead_id)
+    if not _user_owns_card(request.user, lead.card):
+        return JsonResponse({'error': 'You do not have permission to view this enquiry.'}, status=403)
+
+    if not lead.is_read:
+        lead.is_read = True
+        lead.save(update_fields=['is_read'])
+
+    accessible_cards = _get_user_accessible_cards(request.user)
+    unread_count = CardLead.objects.filter(card__in=accessible_cards, is_read=False).count()
+
+    return JsonResponse({
+        'status': 'ok',
+        'enquiry': {
+            'id': lead.id,
+            'name': lead.name,
+            'email': lead.email,
+            'phone': lead.phone,
+            'message': lead.message,
+            'card_name': lead.card.business_name if lead.card else '',
+            'card_owner': lead.card.owner_name if lead.card else '',
+            'card_slug': lead.card.slug if lead.card else '',
+            'created_at': timezone.localtime(lead.created_at).strftime('%b %d, %Y · %I:%M %p'),
+            'is_read': lead.is_read,
+        },
+        'unread_count': unread_count,
+    })
+
+
+@login_required(login_url='login')
+def card_enquiry_mark_read(request, lead_id):
+    """
+    Marks an enquiry as read or unread for the authenticated card owner.
+    """
+    if request.method != 'POST':
+        return JsonResponse({'error': 'POST required'}, status=405)
+
+    lead = get_object_or_404(CardLead.objects.select_related('card'), pk=lead_id)
+    if not _user_owns_card(request.user, lead.card):
+        return JsonResponse({'error': 'You do not have permission to update this enquiry.'}, status=403)
+
+    desired = (request.POST.get('is_read') or 'true').strip().lower()
+    if request.content_type == 'application/json':
+        try:
+            body = json.loads(request.body.decode('utf-8'))
+            if 'is_read' in body:
+                desired = 'true' if body['is_read'] else 'false'
+        except Exception:
+            pass
+
+    lead.is_read = desired in ('true', '1', 'yes')
+    lead.save(update_fields=['is_read'])
+
+    accessible_cards = _get_user_accessible_cards(request.user)
+    unread_count = CardLead.objects.filter(card__in=accessible_cards, is_read=False).count()
+
+    return JsonResponse({
+        'status': 'ok',
+        'id': lead.id,
+        'is_read': lead.is_read,
+        'unread_count': unread_count,
     })
 
 
@@ -2196,6 +2453,12 @@ def card_standalone(request, slug):
     """
     card = get_object_or_404(BusinessCard, slug=slug)
     BusinessCard.objects.filter(pk=card.pk).update(views_count=card.views_count + 1)
+    CardAnalyticsEvent.objects.create(
+        card=card,
+        event_type='view',
+        ip_address=_get_client_ip(request),
+        user_agent=(request.META.get('HTTP_USER_AGENT') or '')[:250],
+    )
     card.refresh_from_db()
     yt_url = (card.layout_config or {}).get('youtube_video_url') or (card.social_links or {}).get('youtube_video') or ''
     card_yt_video_id = _extract_youtube_id(yt_url)
@@ -2423,7 +2686,7 @@ def signup_view(request):
             )
             login(request, user)
             display_name = full_name or user.username
-            messages.success(request, f'Welcome to Qkbiz, {display_name}! Your account has been created successfully.')
+            messages.success(request, f'Welcome to Smartb, {display_name}! Your account has been created successfully.')
             return redirect(next_url)
         except Exception as e:
             messages.error(request, f'Error creating account: {e}')

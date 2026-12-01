@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Enterprise Card Bundles – Qkbiz</title>
+<title>Enterprise Card Bundles – Smartb</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -21,6 +21,7 @@
   --f: "Onest", "Segoe UI", system-ui, sans-serif;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { overflow-x: hidden; max-width: 100%; }
 body {
   font-family: var(--f);
   background: var(--bg);
@@ -28,6 +29,11 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+}
+@media (max-width: 640px) {
+  .wrap { padding: 0 14px; }
+  .top { padding: 0 10px; top: 10px; }
+  .nav { padding: 8px 12px; gap: 8px; flex-wrap: wrap; }
 }
 a { color: inherit; text-decoration: none; }
 .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; width: 100%; }
@@ -218,7 +224,7 @@ a { color: inherit; text-decoration: none; }
 <body>
 <div class="top">
   <nav class="nav" aria-label="Main Navigation">
-    <a href="{% url 'landing' %}" class="logo"><img src="{% static 'img/qkbiz-logo.png' %}" alt="Qkbiz" style="height:34px;width:auto;"></a>
+    <a href="{% url 'landing' %}" class="logo"><img src="{% static 'img/qkbiz-logo.png' %}" alt="Smartb" style="height:34px;width:auto;"></a>
     <div style="display:flex;gap:8px;align-items:center;">
       <a class="pill light" href="{% url 'enterprise_company' %}" title="Back"><i class="bi bi-arrow-left"></i><span class="nav-back-text"> Back</span></a>
       {% if user.is_authenticated %}
@@ -241,6 +247,7 @@ a { color: inherit; text-decoration: none; }
       {% csrf_token %}
       <input type="hidden" name="bundle_size" id="inputBundleSize" value="{{ selected_bundle|default:5 }}">
       <input type="hidden" name="razorpay_test_payment_id" id="inputRzpTestPaymentId" value="">
+      <input type="hidden" name="payable_amount" id="inputPayableAmount" value="{{ selected_total_payable|floatformat:2 }}">
 
       <div class="checkout-grid">
         <!-- Left: Bundle Selection -->
@@ -335,11 +342,19 @@ a { color: inherit; text-decoration: none; }
           </div>
           <div class="summary-row">
             <span>Rate per card</span>
-            <span id="summaryPerCard">₹{{ selected_per_card }} + GST</span>
+            <span id="summaryPerCard">₹{{ selected_per_card }}</span>
+          </div>
+          <div class="summary-row">
+            <span>Product Price</span>
+            <strong id="summaryBasePrice">₹{{ selected_price|floatformat:2 }}</strong>
+          </div>
+          <div class="summary-row">
+            <span>GST (18%)</span>
+            <strong id="summaryGstAmount">₹{{ selected_gst_amount|floatformat:2 }}</strong>
           </div>
           <div class="summary-total">
-            <span>Total Due</span>
-            <span id="summaryTotalPrice">₹{{ selected_price }} <small style="font-size:13px;font-weight:700;color:#2563EB;">+ GST</small></span>
+            <span>Total Payable</span>
+            <span id="summaryTotalPrice">₹{{ selected_total_payable|floatformat:2 }}</span>
           </div>
 
           <div class="demo-notice">
@@ -358,7 +373,7 @@ a { color: inherit; text-decoration: none; }
 
           <button type="button" class="pill blue full" id="btnCompleteEnterprisePay" onclick="openRazorpayTestModal()">
             <i class="bi bi-credit-card me-1"></i>
-            <span id="btnPayLabel">Pay ₹{{ selected_price }} &amp; Activate {{ selected_name }}</span>
+            <span id="btnPayLabel">Pay ₹{{ selected_total_payable|floatformat:2 }} &amp; Activate {{ selected_name }}</span>
           </button>
         </div>
       </div>
@@ -377,7 +392,7 @@ a { color: inherit; text-decoration: none; }
         </div>
         <div>
           <div style="font-size:15px;font-weight:700;display:flex;align-items:center;gap:7px;">
-            Qkbiz SaaS
+            Smartb SaaS
             <span style="font-size:10px;font-weight:800;background:#F59E0B;color:#111827;padding:2px 7px;border-radius:4px;letter-spacing:0.04em;">TEST MODE</span>
           </div>
           <div id="rzpOrderDesc" style="font-size:12px;color:#CBD5E1;margin-top:2px;">Enterprise ({{ selected_bundle }} Cards)</div>
@@ -388,8 +403,8 @@ a { color: inherit; text-decoration: none; }
 
     <!-- Amount Bar -->
     <div style="background:#F8FAFC;padding:12px 20px;border-bottom:1px solid #E2E8F0;display:flex;justify-content:space-between;align-items:center;">
-      <span style="font-size:12.5px;color:#64748B;font-weight:600;">Payable Amount (Test)</span>
-      <span id="rzpAmountLabel" style="font-size:20px;font-weight:800;color:#0F172A;">₹{{ selected_price }}</span>
+      <span style="font-size:12.5px;color:#64748B;font-weight:600;">Payable Amount (incl. 18% GST)</span>
+      <span id="rzpAmountLabel" style="font-size:20px;font-weight:800;color:#0F172A;">₹{{ selected_total_payable|floatformat:2 }}</span>
     </div>
 
     <!-- Payment Method Tabs -->
@@ -472,10 +487,15 @@ function selectBundle(el) {
   const cards = parseInt(el.dataset.cards, 10);
   const nfc = parseInt(el.dataset.nfc, 10) || 0;
   const hasNfc = el.dataset.hasNfc === '1';
-  const price = el.dataset.price;
+  const price = parseFloat(el.dataset.price) || 0;
+  const gstAmt = (price * 0.18).toFixed(2);
+  const totalPayable = (price + parseFloat(gstAmt)).toFixed(2);
   const per = el.dataset.per;
 
   document.getElementById('inputBundleSize').value = id;
+  if (document.getElementById('inputPayableAmount')) {
+    document.getElementById('inputPayableAmount').value = totalPayable;
+  }
   document.getElementById('summaryPlanName').textContent = `Enterprise (${title})`;
   document.getElementById('summaryIncludes').textContent = hasNfc ? `${cards} Digital Cards + ${nfc} Smart NFC Cards` : `You + ${cards - 1} team cards`;
 
@@ -487,14 +507,16 @@ function selectBundle(el) {
   }
 
   document.getElementById('summaryPerCard').textContent = `₹${per} / ${hasNfc ? 'member' : 'card'}`;
-  document.getElementById('summaryTotalPrice').textContent = `₹${price}`;
-  document.getElementById('btnPayLabel').textContent = `Pay ₹${price} & Activate ${title}`;
+  if (document.getElementById('summaryBasePrice')) document.getElementById('summaryBasePrice').textContent = `₹${price.toFixed(2)}`;
+  if (document.getElementById('summaryGstAmount')) document.getElementById('summaryGstAmount').textContent = `₹${gstAmt}`;
+  document.getElementById('summaryTotalPrice').textContent = `₹${totalPayable}`;
+  document.getElementById('btnPayLabel').textContent = `Pay ₹${totalPayable} & Activate ${title}`;
   const rzpAmt = document.getElementById('rzpAmountLabel');
   const rzpDesc = document.getElementById('rzpOrderDesc');
   const rzpBtn = document.getElementById('rzpConfirmBtnText');
-  if (rzpAmt) rzpAmt.textContent = `₹${price}`;
+  if (rzpAmt) rzpAmt.textContent = `₹${totalPayable}`;
   if (rzpDesc) rzpDesc.textContent = `Enterprise (${title})`;
-  if (rzpBtn) rzpBtn.textContent = `Pay ₹${price} Now`;
+  if (rzpBtn) rzpBtn.textContent = `Pay ₹${totalPayable} Now`;
 }
 
 function openRazorpayTestModal() {

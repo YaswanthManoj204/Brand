@@ -41,7 +41,7 @@ HOW TO GET STARTED:
 {"4. Your custom laser-engraved Smart NFC card will also be ordered for doorstep shipping!" if has_nfc else ""}
 
 Welcome aboard!
-{company_name} & Qkbiz Team
+{company_name} & Smartb Team
 support@qkbiz.in | https://qkbiz.in
 """
 
@@ -109,14 +109,14 @@ support@qkbiz.in | https://qkbiz.in
       </p>
     </div>
     <div class="footer">
-      Qkbiz Enterprise Platform &bull; Automated Team Invitations<br>
+      Smartb Enterprise Platform &bull; Automated Team Invitations<br>
       This invitation was issued by {company_name} for {employee_email}.
     </div>
   </div>
 </body>
 </html>"""
 
-    default_from = getattr(settings, 'DEFAULT_FROM_EMAIL', 'Qkbiz <invites@qkbiz.in>')
+    default_from = getattr(settings, 'DEFAULT_FROM_EMAIL', 'Smartb <invites@qkbiz.in>')
     try:
         send_mail(
             subject=subject,
@@ -151,24 +151,24 @@ def send_plan_expiration_email(recipient_email, recipient_name, plan_name, expir
         else:
             days_left = 30
 
-    role_title = "Enterprise CEO" if is_enterprise else "Qkbiz Member"
+    role_title = "Enterprise CEO" if is_enterprise else "Smartb Member"
     account_type = "Enterprise Corporate Bundle" if is_enterprise else "Personal Smart Business Card"
 
     if days_left <= 0:
         time_msg = "has expired"
-        urgency = "Action Required: Your Qkbiz Plan Has Expired"
+        urgency = "Action Required: Your Smartb Plan Has Expired"
     elif days_left == 1:
         time_msg = "expires tomorrow"
-        urgency = f"Urgent: Your Qkbiz Plan Expires Tomorrow ({formatted_exp})"
+        urgency = f"Urgent: Your Smartb Plan Expires Tomorrow ({formatted_exp})"
     else:
         time_msg = f"is scheduled to expire in {days_left} days on {formatted_exp}"
-        urgency = f"Notice: Your Qkbiz {plan_name} Expires Soon ({formatted_exp})"
+        urgency = f"Notice: Your Smartb {plan_name} Expires Soon ({formatted_exp})"
 
     subject = urgency
 
     plain_message = f"""Hello {recipient_name or 'Valued Customer'},
 
-This is an automated reminder regarding your Qkbiz yearly plan subscription.
+This is an automated reminder regarding your Smartb yearly plan subscription.
 
 Your {plan_name} ({account_type}) {time_msg}.
 
@@ -182,10 +182,10 @@ To keep your smart business cards, interactive NFC tap links, QR codes, and team
 
 Renew Your Plan: {renew_url}
 
-Thank you for trusting Qkbiz for your professional identity.
+Thank you for trusting Smartb for your professional identity.
 
 Warm regards,
-Qkbiz Subscriptions & Billing Team
+Smartb Subscriptions & Billing Team
 support@qkbiz.in | https://qkbiz.in
 """
 
@@ -261,15 +261,15 @@ support@qkbiz.in | https://qkbiz.in
       </p>
     </div>
     <div class="footer">
-      Qkbiz Global Technologies &bull; Automated Subscription Alerts<br>
-      You received this email because you signed up for Qkbiz with {recipient_email}.
+      Smartb Global Technologies &bull; Automated Subscription Alerts<br>
+      You received this email because you signed up for Smartb with {recipient_email}.
     </div>
   </div>
 </body>
 </html>"""
 
     try:
-        from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'Qkbiz <renewals@qkbiz.in>')
+        from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'Smartb <renewals@qkbiz.in>')
         send_mail(
             subject=subject,
             message=plain_message,
@@ -325,7 +325,7 @@ def send_super_admin_nfc_order_notification(card, share_url=None):
         admin_recipients.append(fallback_email)
 
     admin_recipients = list(admin_recipients)
-    default_from = getattr(settings, 'DEFAULT_FROM_EMAIL', 'Qkbiz <admin@qkbiz.io>')
+    default_from = getattr(settings, 'DEFAULT_FROM_EMAIL', 'Smartb <admin@qkbiz.io>')
 
     nfc = (card.layout_config or {}).get('nfc_card', {})
     client_name = card.owner_name or (card.user.get_full_name() if card.user else '') or card.business_name
@@ -362,7 +362,7 @@ PHYSICAL NFC CARD SPECIFICATIONS (FOR PRINTING & ENGRAVING):
 - Foil Finish: {foil_name}
 - Front Engraved Name: {card_name}
 - Front Designation: {designation}
-- Front Pass Tagline: {nfc.get('pass_tagline', 'Qkbiz Smart Pass')}
+- Front Pass Tagline: {nfc.get('pass_tagline', 'Smartb Smart Pass')}
 - Front Chip Spec: {nfc.get('chip_spec', 'NTAG216 · 888 BYTES')}
 - Back Company Name: {company_name}
 - Back Touchpoint Tagline: {nfc.get('back_tagline', 'SMART CONTACTLESS TOUCHPOINT')}
@@ -413,7 +413,7 @@ https://qkbiz.in/enterprise-admin/nfc-orders/
       <div class="row"><span class="label">Metallic Foil:</span><span class="val">{foil_name}</span></div>
       <div class="row"><span class="label">Front Name:</span><span class="val">{card_name}</span></div>
       <div class="row"><span class="label">Front Designation:</span><span class="val">{designation}</span></div>
-      <div class="row"><span class="label">Front Pass Tagline:</span><span class="val">{nfc.get('pass_tagline', 'Qkbiz Smart Pass')}</span></div>
+      <div class="row"><span class="label">Front Pass Tagline:</span><span class="val">{nfc.get('pass_tagline', 'Smartb Smart Pass')}</span></div>
       <div class="row"><span class="label">Chip Spec:</span><span class="val">{nfc.get('chip_spec', 'NTAG216 · 888 BYTES')}</span></div>
       <div class="row"><span class="label">Back Company:</span><span class="val">{company_name}</span></div>
       <div class="row"><span class="label">Laser Website URL:</span><span class="val">{website}</span></div>
@@ -504,7 +504,7 @@ def send_user_nfc_order_placed_notification(card, share_url=None):
         return {'success': False, 'error': 'No client email found'}
 
     recipient_name = card.owner_name or (card.user.get_full_name() if card.user else '') or card.business_name
-    default_from = getattr(settings, 'DEFAULT_FROM_EMAIL', 'Qkbiz Deliveries <orders@qkbiz.in>')
+    default_from = getattr(settings, 'DEFAULT_FROM_EMAIL', 'Smartb Deliveries <orders@qkbiz.in>')
 
     if not share_url:
         share_url = card.share_url
@@ -522,7 +522,7 @@ def send_user_nfc_order_placed_notification(card, share_url=None):
 
     plain_message = f"""Hello {recipient_name},
 
-Thank you for your order! Your Qkbiz Physical Contactless NFC Business Card order has been placed and received by our fulfillment center.
+Thank you for your order! Your Smartb Physical Contactless NFC Business Card order has been placed and received by our fulfillment center.
 
 ORDER STATUS: Order Placed (Queued for Printing & Engraving)
 
@@ -546,10 +546,10 @@ FULFILLMENT ROADMAP:
 You can preview your 3D card artwork and track order progress anytime at:
 {preview_url}
 
-Thank you for choosing Qkbiz!
+Thank you for choosing Smartb!
 
 Warm regards,
-Qkbiz Hardware Fulfillment Team
+Smartb Hardware Fulfillment Team
 orders@qkbiz.in | https://qkbiz.in
 """
 
@@ -644,7 +644,7 @@ def send_user_nfc_status_update_notification(card, new_status, tracking_info=Non
         return {'success': False, 'error': 'No client email found'}
 
     recipient_name = card.owner_name or (card.user.get_full_name() if card.user else '') or card.business_name
-    default_from = getattr(settings, 'DEFAULT_FROM_EMAIL', 'Qkbiz Deliveries <orders@qkbiz.in>')
+    default_from = getattr(settings, 'DEFAULT_FROM_EMAIL', 'Smartb Deliveries <orders@qkbiz.in>')
 
     nfc = (card.layout_config or {}).get('nfc_card', {})
     theme_name = nfc.get('theme', 'obsidian_black').replace('_', ' ').title()
@@ -664,7 +664,7 @@ def send_user_nfc_status_update_notification(card, new_status, tracking_info=Non
         badge_bg = '#DBEAFE'
         badge_color = '#1D4ED8'
         step_active = 1
-        subject = f"Order Placed: Your Qkbiz Physical NFC Card is Confirmed ({card.business_name})"
+        subject = f"Order Placed: Your Smartb Physical NFC Card is Confirmed ({card.business_name})"
         headline = "Your Physical NFC Card Order is Confirmed & Queued"
         stage_desc = "Your order for a custom physical contactless NFC card has been placed and received by our fulfillment center. It is currently queued for laser production and chip encoding."
     elif 'printing' in status_lower or 'engraving' in status_lower or 'production' in status_lower:
@@ -672,7 +672,7 @@ def send_user_nfc_status_update_notification(card, new_status, tracking_info=Non
         badge_bg = '#EDE9FE'
         badge_color = '#6D28D9'
         step_active = 2
-        subject = f"Printing & Engraving: Your Qkbiz Physical NFC Card is in Production ({card.business_name})"
+        subject = f"Printing & Engraving: Your Smartb Physical NFC Card is in Production ({card.business_name})"
         headline = "Your Physical Card is Being Printed & Laser Engraved"
         stage_desc = "Your custom physical NFC card is actively on our production line! Our hardware team is precision UV laser-engraving your card design, embedding metallic foil accents, and encoding the high-speed contactless smart chip."
     elif 'ready' in status_lower or 'dispatch' in status_lower or 'packed' in status_lower:
@@ -680,7 +680,7 @@ def send_user_nfc_status_update_notification(card, new_status, tracking_info=Non
         badge_bg = '#E0F2FE'
         badge_color = '#0369A1'
         step_active = 3
-        subject = f"Ready for Dispatch: Your Qkbiz Physical NFC Card is Packed ({card.business_name})"
+        subject = f"Ready for Dispatch: Your Smartb Physical NFC Card is Packed ({card.business_name})"
         headline = "Quality Verified & Ready for Dispatch"
         stage_desc = "Your physical NFC card has completed laser engraving and passed our multi-angle visual inspection and contactless tap verification tests. It is securely packaged and waiting for courier pickup."
     elif 'shipped' in status_lower or 'transit' in status_lower:
@@ -688,7 +688,7 @@ def send_user_nfc_status_update_notification(card, new_status, tracking_info=Non
         badge_bg = '#FEF3C7'
         badge_color = '#B45309'
         step_active = 4
-        subject = f"🚚 Shipped: Your Qkbiz Physical NFC Card is On Its Way! ({card.business_name})"
+        subject = f"🚚 Shipped: Your Smartb Physical NFC Card is On Its Way! ({card.business_name})"
         headline = "Your NFC Card Has Been Shipped!"
         stage_desc = "Your physical contactless NFC card package has been handed over to our express delivery partner and is en route to your doorstep!"
     elif 'delivered' in status_lower:
@@ -696,17 +696,17 @@ def send_user_nfc_status_update_notification(card, new_status, tracking_info=Non
         badge_bg = '#DCFCE7'
         badge_color = '#15803D'
         step_active = 5
-        subject = f"🎉 Delivered: Your Qkbiz Physical NFC Card Has Arrived! ({card.business_name})"
+        subject = f"🎉 Delivered: Your Smartb Physical NFC Card Has Arrived! ({card.business_name})"
         headline = "Your NFC Card Has Been Delivered!"
-        stage_desc = "Your Qkbiz physical contactless smart card has arrived! Simply tap your card against the top-back of any iPhone or Android phone to instantly share your smart business card profile."
+        stage_desc = "Your Smartb physical contactless smart card has arrived! Simply tap your card against the top-back of any iPhone or Android phone to instantly share your smart business card profile."
     else:
         canonical_status = norm_status
         badge_bg = '#F1F5F9'
         badge_color = '#334155'
         step_active = 3
-        subject = f"Update on Your Qkbiz Physical NFC Card: {norm_status} ({card.business_name})"
+        subject = f"Update on Your Smartb Physical NFC Card: {norm_status} ({card.business_name})"
         headline = f"Status Update: {norm_status}"
-        stage_desc = f"The production status of your Qkbiz physical NFC card has been updated to '{norm_status}' by our fulfillment team."
+        stage_desc = f"The production status of your Smartb physical NFC card has been updated to '{norm_status}' by our fulfillment team."
 
     tracking_text = f"\nCourier / Tracking Details: {tracking_info}\n" if tracking_info else ""
     tracking_html = f"""
@@ -732,7 +732,7 @@ def send_user_nfc_status_update_notification(card, new_status, tracking_info=Non
 
     plain_message = f"""Hello {recipient_name},
 
-Great news! The fulfillment status of your custom Qkbiz Physical NFC Business Card has been updated by our team.
+Great news! The fulfillment status of your custom Smartb Physical NFC Business Card has been updated by our team.
 
 CURRENT STATUS: {canonical_status}
 {tracking_text}
@@ -756,10 +756,10 @@ FULFILLMENT STATUS ROADMAP:
 You can preview your card and track fulfillment anytime at:
 {preview_url}
 
-Thank you for choosing Qkbiz!
+Thank you for choosing Smartb!
 
 Warm regards,
-Qkbiz Hardware Fulfillment Team
+Smartb Hardware Fulfillment Team
 orders@qkbiz.in | https://qkbiz.in
 """
 
@@ -786,7 +786,7 @@ orders@qkbiz.in | https://qkbiz.in
 <body>
   <div class="container">
     <div class="header">
-      <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: #38BDF8; margin-bottom: 4px;">Qkbiz Hardware Fulfillment</div>
+      <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: #38BDF8; margin-bottom: 4px;">Smartb Hardware Fulfillment</div>
       <h2 style="margin: 0 0 6px; font-size: 22px;">{headline}</h2>
       <p style="margin: 0; font-size: 13px; color: #94A3B8;">Physical Contactless NFC Card Order Update</p>
     </div>

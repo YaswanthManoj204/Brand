@@ -182,7 +182,7 @@ class FrontendFlowTests(TestCase):
         res = self.client.get(reverse('signup'))
         self.assertEqual(res.status_code, 200)
         self.assertContains(res, "Create your account")
-        self.assertContains(res, "Qkbiz ID")
+        self.assertContains(res, "Smartb ID")
 
     def test_signup_post_success(self):
         post_data = {
@@ -218,7 +218,7 @@ class FrontendFlowTests(TestCase):
         res = self.client.get(reverse('login'))
         self.assertEqual(res.status_code, 200)
         self.assertContains(res, "Welcome back")
-        self.assertContains(res, "Sign in to Qkbiz")
+        self.assertContains(res, "Sign in to Smartb")
 
     def test_login_post_by_username(self):
         from django.contrib.auth.models import User
@@ -399,14 +399,14 @@ class FrontendFlowTests(TestCase):
         self.assertEqual(topup1.status_code, 302)
         plan.refresh_from_db()
         self.assertEqual(plan.card_limit, 6)
-        self.assertEqual(plan.total_paid, 3745 + 749)
+        self.assertEqual(plan.total_paid, 4419 + 884)
 
         # 4. Topup with +3 cards
         topup3 = self.client.post(reverse('enterprise_topup'), {'extra_cards': '3'})
         self.assertEqual(topup3.status_code, 302)
         plan.refresh_from_db()
         self.assertEqual(plan.card_limit, 9)
-        self.assertEqual(plan.total_paid, 3745 + 749 + (3 * 749))
+        self.assertEqual(plan.total_paid, 4419 + 884 + 2651)
 
         # 5. Card list renders stepper UI and INR price
         list_res = self.client.get(reverse('card_list'))
@@ -1153,7 +1153,7 @@ class FrontendFlowTests(TestCase):
         self.assertEqual(submit_res['Location'], reverse('card_preview', kwargs={'card_id': card.card_id}))
         receipt = card.layout_config.get('payment_receipt', {})
         self.assertEqual(receipt.get('payment_id'), 'pay_demo_test_998877')
-        self.assertEqual(receipt.get('amount'), 999)
+        self.assertEqual(receipt.get('amount'), 1178.82)
 
         # 5. Follow redirect to card preview
         preview_res = self.client.get(submit_res['Location'])
@@ -1220,7 +1220,7 @@ class FrontendFlowTests(TestCase):
 
         receipt = card.layout_config.get('payment_receipt', {})
         self.assertEqual(receipt.get('payment_id'), 'pay_demo_nfc_bundle_778899')
-        self.assertEqual(receipt.get('amount'), 999)
+        self.assertEqual(receipt.get('amount'), 1178.82)
 
         nfc_conf = card.layout_config.get('nfc_card', {})
         self.assertTrue(nfc_conf.get('ordered'))
@@ -1271,7 +1271,7 @@ class FrontendFlowTests(TestCase):
         self.assertEqual(plan.plan_type, 'enterprise')
         self.assertEqual(plan.card_limit, 5)
         self.assertEqual(plan.nfc_card_limit, 5)
-        self.assertEqual(plan.total_paid, 4999)
+        self.assertEqual(plan.total_paid, 5899)
 
     def test_enterprise_ceo_add_user_and_employee_free_generation_flow(self):
         """
@@ -1649,7 +1649,7 @@ class FrontendFlowTests(TestCase):
         self.assertEqual(create_res.status_code, 302)
         card = BusinessCard.objects.get(user=kavya)
         self.assertEqual(card.business_name, 'Kavya Design Studio')
-        self.assertEqual(card.layout_config['payment_receipt']['amount'], 999)
+        self.assertEqual(card.layout_config['payment_receipt']['amount'], 1178.82)
 
         # 3. Kavya signs out
         self.client.logout()
@@ -2207,7 +2207,7 @@ class FrontendFlowTests(TestCase):
         self.assertEqual(card_res.status_code, 302)
         new_card = BusinessCard.objects.get(business_name='Alice Dynamic Studio')
         receipt = new_card.layout_config.get('payment_receipt', {})
-        self.assertEqual(receipt.get('amount'), 1299)
+        self.assertEqual(receipt.get('amount'), 1532.82)
 
         # 7. Reset to defaults from Enterprise Admin Pricing
         reset_res = self.client.post(reverse('enterprise_admin_pricing'), {'action': 'reset'}, follow=True)
@@ -2617,7 +2617,7 @@ class FrontendFlowTests(TestCase):
         # 3. Print Sheet Generation for workshop
         sheet_res = self.client.get(reverse('enterprise_admin_nfc_print_sheet', kwargs={'card_id': p_card_new.card_id}))
         self.assertEqual(sheet_res.status_code, 200)
-        self.assertContains(sheet_res, 'Qkbiz Hardware Fulfillment')
+        self.assertContains(sheet_res, 'Smartb Hardware Fulfillment')
         self.assertContains(sheet_res, 'CR80 FORM FACTOR')
         self.assertContains(sheet_res, 'Kabir Sharma')
         self.assertContains(sheet_res, 'c_p_nfc_new_01')
@@ -2749,7 +2749,7 @@ class FrontendFlowTests(TestCase):
         # 5. Reserved subdomain (e.g. www.192.168.1.34:8000) routes to landing view
         www_res = self.client.get('/', HTTP_HOST='www.192.168.1.34:8000')
         self.assertEqual(www_res.status_code, 200)
-        self.assertContains(www_res, 'Qkbiz')
+        self.assertContains(www_res, 'Smartb')
 
         # 6. Non-existent subdomain routes to 404 Card Not Found
         missing_res = self.client.get('/', HTTP_HOST='unknown-person.192.168.1.34:8000')
@@ -3451,6 +3451,121 @@ class FrontendFlowTests(TestCase):
         self.assertNotContains(standalone_res, '<p>Secret inline hidden description</p>')
         self.assertNotContains(standalone_res, 'A trusted venture and partner brand.')
         self.assertNotContains(standalone_res, 'Get tailored solutions designed to scale')
+
+    def test_nine_banner_layouts_and_square_variants(self):
+        """Verify all 9 layouts appear in builder and the 4 new square-banner variants render with base + square classes."""
+        self.client.force_login(self.test_user)
+        builder_res = self.client.get(reverse('card_builder'))
+        self.assertEqual(builder_res.status_code, 200)
+        for layout_key in (
+            'layout-cover-hero',
+            'layout-dual-executive',
+            'layout-banner-portrait',
+            'layout-classic',
+            'layout-sharp-square',
+            'layout-cover-hero-square',
+            'layout-dual-executive-square',
+            'layout-banner-portrait-square',
+            'layout-classic-square',
+        ):
+            self.assertContains(builder_res, layout_key)
+
+        card = BusinessCard.objects.create(
+            user=self.test_user,
+            business_name='Square Banner Co',
+            owner_name='Maya Lin',
+            layout_config={'card_layout': 'layout-dual-executive-square', 'layout_style': 'layout-dual-executive-square'},
+        )
+        res = self.client.get(reverse('card_standalone', kwargs={'slug': card.slug}))
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, 'layout-dual-executive-square layout-dual-executive')
+
+    def test_my_cards_analytics_enquiry_inbox_and_ownership_isolation(self):
+        """
+        Verify My Cards analytics, unique visitor tracking, callback enquiry inbox,
+        unread count, mark-as-read, and strict backend ownership isolation.
+        """
+        owner_a = User.objects.create_user('owner_a', 'a@example.com', 'Pass1234!')
+        owner_b = User.objects.create_user('owner_b', 'b@example.com', 'Pass1234!')
+        card_a = BusinessCard.objects.create(user=owner_a, business_name='Alpha Corp', owner_name='Alice')
+        card_b = BusinessCard.objects.create(user=owner_b, business_name='Beta Corp', owner_name='Bob')
+
+        # Visitor views card_a twice from 1 IP and submits a callback enquiry
+        self.client.get(reverse('card_standalone', kwargs={'slug': card_a.slug}), REMOTE_ADDR='203.0.113.10')
+        self.client.get(reverse('card_standalone', kwargs={'slug': card_a.slug}), REMOTE_ADDR='203.0.113.10')
+        lead_res = self.client.post(
+            reverse('record_card_lead', kwargs={'slug': card_a.slug}),
+            data=json.dumps({
+                'name': 'Priya Visitor',
+                'email': 'priya@client.in',
+                'phone': '+91 9811122233',
+                'message': 'Interested in bulk cards.',
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(lead_res.status_code, 200)
+        lead_id = lead_res.json()['lead_id']
+
+        # Owner A sees analytics & unread enquiry in /cards/
+        self.client.force_login(owner_a)
+        my_cards_res = self.client.get(reverse('card_list'))
+        self.assertEqual(my_cards_res.status_code, 200)
+        self.assertContains(my_cards_res, 'Alpha Corp')
+        self.assertContains(my_cards_res, 'Priya Visitor')
+        self.assertContains(my_cards_res, '1 unread')
+        self.assertNotContains(my_cards_res, 'Beta Corp')
+
+        # Owner B CANNOT access Owner A's enquiry (403 Forbidden)
+        self.client.force_login(owner_b)
+        forbidden_detail = self.client.get(reverse('card_enquiry_detail', kwargs={'lead_id': lead_id}))
+        self.assertEqual(forbidden_detail.status_code, 403)
+        forbidden_mark = self.client.post(reverse('card_enquiry_mark_read', kwargs={'lead_id': lead_id}))
+        self.assertEqual(forbidden_mark.status_code, 403)
+
+        # Owner A opens enquiry -> auto-marks as read & decrements unread_count to 0
+        self.client.force_login(owner_a)
+        detail_res = self.client.get(reverse('card_enquiry_detail', kwargs={'lead_id': lead_id}))
+        self.assertEqual(detail_res.status_code, 200)
+        detail_json = detail_res.json()
+        self.assertTrue(detail_json['enquiry']['is_read'])
+        self.assertEqual(detail_json['unread_count'], 0)
+        self.assertEqual(detail_json['enquiry']['message'], 'Interested in bulk cards.')
+
+        # Owner A toggles back to unread via mark-read endpoint
+        unread_res = self.client.post(
+            reverse('card_enquiry_mark_read', kwargs={'lead_id': lead_id}),
+            data=json.dumps({'is_read': False}),
+            content_type='application/json',
+        )
+        self.assertEqual(unread_res.status_code, 200)
+        self.assertFalse(unread_res.json()['is_read'])
+        self.assertEqual(unread_res.json()['unread_count'], 1)
+
+    def test_checkout_gst_calculation_and_tamper_protection(self):
+        """Verify 18% GST calculation on enterprise checkout and backend tamper rejection."""
+        self.client.force_login(self.test_user)
+        get_res = self.client.get(reverse('enterprise_checkout') + '?bundle=5')
+        self.assertEqual(get_res.status_code, 200)
+        self.assertContains(get_res, 'GST (18%)')
+        self.assertContains(get_res, '674.10')
+        self.assertContains(get_res, '4419.10')
+
+        # Tampered payable_amount must be rejected without activating plan
+        tamper_res = self.client.post(reverse('enterprise_checkout'), {
+            'bundle_size': '5',
+            'payable_amount': '100.00',
+        })
+        self.assertEqual(tamper_res.status_code, 302)
+        self.assertFalse(UserPlan.objects.filter(user=self.test_user, plan_type='enterprise').exists())
+
+        # Exact GST-inclusive payable_amount succeeds
+        ok_res = self.client.post(reverse('enterprise_checkout'), {
+            'bundle_size': '5',
+            'payable_amount': '4419.10',
+        })
+        self.assertEqual(ok_res.status_code, 302)
+        plan = UserPlan.objects.get(user=self.test_user)
+        self.assertEqual(plan.total_paid, 4419)
 
 
 

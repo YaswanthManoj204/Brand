@@ -6,7 +6,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <title>Build your smart business card – Qkbiz</title>
+  <title>Build your smart business card – Smartb</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
@@ -2737,7 +2737,38 @@
       }
 
       #walletStudioContainer {
-        padding: 24px 20px;
+        padding: 20px 14px;
+        max-width: 100%;
+        overflow-x: hidden;
+      }
+
+      .wallet-type-toggle {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .wallet-type-btn {
+        flex: 1;
+        justify-content: center;
+        padding: 10px 10px;
+        font-size: 13px;
+      }
+
+      .wallet-pull-box,
+      .wallet-pull-select {
+        width: 100%;
+        max-width: 100%;
+      }
+
+      .wallet-asset-box {
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+
+      .wallet-color-card {
+        flex: 1 1 72px;
+        min-width: 72px;
+        width: auto;
       }
     }
 
@@ -3709,7 +3740,7 @@
 
   <div class="top">
     <nav class="nav" aria-label="Main">
-      <a href="{% url 'landing' %}" class="logo"><img src="{% static 'img/qkbiz-logo.png' %}" alt="Qkbiz" style="height:32px;width:auto;"></a>
+      <a href="{% url 'landing' %}" class="logo"><img src="{% static 'img/qkbiz-logo.png' %}" alt="Smartb" style="height:32px;width:auto;"></a>
       <ul>
         <li><a href="{% url 'landing' %}">Home</a></li>
         <li><a href="{% url 'card_builder' %}" aria-current="page">Business Card</a></li>
@@ -3850,7 +3881,7 @@
           <h2><b style="--c:var(--blue)"></b>Layout</h2>
           <span style="font-size:12.5px;font-weight:600;color:var(--mute);" id="currentLayoutLabel">Cover Hero</span>
         </div>
-        <p>Choose from 5 layout templates and toggle assets to customize your card structure.</p>
+        <p>Choose from 9 layout templates and toggle assets to customize your card structure.</p>
 
         <div class="layout-carousel-outer">
           <div class="layout-carousel-track" id="layoutCarouselTrack">
@@ -3950,6 +3981,84 @@
                 </div>
               </div>
               <span class="wf-title">Sharp Square</span>
+            </div>
+
+            <!-- Layout 6: Cover Hero Square (Square Banner Corners) -->
+            <div class="layout-card-wireframe" data-layout="layout-cover-hero-square"
+              onclick="selectCardLayout('layout-cover-hero-square', this)">
+              <div class="wf-preview">
+                <div class="wf-header-hero" style="height:34px;border-radius:0;">
+                  <div class="wf-image-icon" style="border-radius:0;"><i class="bi bi-image"></i></div>
+                </div>
+                <div style="display:flex;align-items:flex-end;justify-content:space-between;padding:0 6px;margin-top:-14px;position:relative;z-index:2;">
+                  <div class="wf-avatar-circle" style="width:20px;height:20px;border:1.5px solid #fff;"></div>
+                  <div style="font-size:7px;font-weight:700;color:var(--blue);display:inline-flex;align-items:center;gap:2px;"><i class="bi bi-buildings" style="font-size:6px;"></i> LOGO</div>
+                </div>
+                <div class="wf-lines" style="padding:4px 6px;">
+                  <div class="wf-line" style="width:70%;"></div>
+                  <div class="wf-line" style="width:45%;"></div>
+                  <div class="wf-line" style="width:30%;"></div>
+                </div>
+              </div>
+              <span class="wf-title">Cover Hero Square</span>
+            </div>
+
+            <!-- Layout 7: Dual Executive Square (Square Banner Corners) -->
+            <div class="layout-card-wireframe" data-layout="layout-dual-executive-square"
+              onclick="selectCardLayout('layout-dual-executive-square', this)">
+              <div class="wf-preview">
+                <div class="wf-header-hero" style="height:36px;border-radius:0;">
+                  <div class="wf-image-icon" style="border-radius:0;"><i class="bi bi-image"></i></div>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;padding:0 6px;margin-top:-12px;position:relative;z-index:2;">
+                  <div class="wf-avatar-circle" style="width:19px;height:19px;border:1.5px solid #fff;"></div>
+                  <div style="background:var(--blue);color:#fff;border-radius:4px;padding:1px 4px;font-size:6px;font-weight:700;display:inline-flex;align-items:center;gap:2px;"><i class="bi bi-buildings" style="font-size:5px;"></i> LOGO</div>
+                </div>
+                <div class="wf-lines" style="padding:4px 6px;">
+                  <div class="wf-line" style="width:70%;"></div>
+                  <div class="wf-line" style="width:45%;"></div>
+                  <div class="wf-line" style="width:30%;"></div>
+                </div>
+              </div>
+              <span class="wf-title">Dual Executive Square</span>
+            </div>
+
+            <!-- Layout 8: Banner & Portrait Square (Square Banner Corners) -->
+            <div class="layout-card-wireframe" data-layout="layout-banner-portrait-square"
+              onclick="selectCardLayout('layout-banner-portrait-square', this)">
+              <div class="wf-preview">
+                <div class="wf-header-hero" style="height:34px;border-radius:0;">
+                  <div class="wf-image-icon" style="border-radius:0;"><i class="bi bi-image"></i></div>
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1.2fr;gap:4px;padding:3px;align-items:center;background:#fff;border-radius:5px;margin:2px 4px;">
+                  <div class="wf-avatar-circle" style="width:20px;height:24px;border-radius:3px;"></div>
+                  <div class="wf-lines" style="gap:2px;">
+                    <div class="wf-line" style="width:100%;height:3px;"></div>
+                    <div class="wf-line" style="width:65%;height:3px;"></div>
+                    <div class="wf-line" style="width:40%;height:3px;background:var(--blue);"></div>
+                  </div>
+                </div>
+              </div>
+              <span class="wf-title">Banner &amp; Portrait Square</span>
+            </div>
+
+            <!-- Layout 9: Classic Centered Square (Square Banner Corners) -->
+            <div class="layout-card-wireframe" data-layout="layout-classic-square"
+              onclick="selectCardLayout('layout-classic-square', this)">
+              <div class="wf-preview">
+                <div class="wf-header-hero" style="height:36px;border-radius:0;">
+                  <div class="wf-image-icon" style="border-radius:0;"><i class="bi bi-image"></i></div>
+                </div>
+                <div style="display:flex;justify-content:center;margin-top:-12px;position:relative;z-index:2;">
+                  <div class="wf-avatar-circle" style="width:20px;height:20px;border:1.5px solid #fff;"></div>
+                </div>
+                <div class="wf-lines" style="align-items:center;margin-top:3px;">
+                  <div class="wf-line" style="width:65%;"></div>
+                  <div class="wf-line" style="width:40%;"></div>
+                  <div class="wf-line" style="width:30%;background:rgba(8,124,255,0.3);border-radius:6px;height:4px;"></div>
+                </div>
+              </div>
+              <span class="wf-title">Classic Centered Square</span>
             </div>
           </div>
 
@@ -5327,7 +5436,7 @@
                   </div>
                 </div>
                 <div style="display:flex;justify-content:space-between;align-items:center;font-size:8.5px;letter-spacing:0.06em;opacity:0.65;">
-                  <span class="preview-nfc-elem" data-key="front_pass">{{ card.layout_config.nfc_card.pass_tagline|default:"Qkbiz Smart Pass" }}</span>
+                  <span class="preview-nfc-elem" data-key="front_pass">{{ card.layout_config.nfc_card.pass_tagline|default:"Smartb Smart Pass" }}</span>
                   <span class="preview-nfc-elem" data-key="front_chip_spec">{{ card.layout_config.nfc_card.chip_spec|default:"NTAG216 · 888 BYTES" }}</span>
                 </div>
               </div>
@@ -5916,7 +6025,7 @@
 
   <footer>
     <div class="wrap">
-      <a href="{% url 'landing' %}" class="logo"><img src="{% static 'img/qkbiz-logo.png' %}" alt="Qkbiz" style="height:30px;width:auto;"></a>
+      <a href="{% url 'landing' %}" class="logo"><img src="{% static 'img/qkbiz-logo.png' %}" alt="Smartb" style="height:30px;width:auto;"></a>
       <span>Powered by Django REST API and Hostinger Cloud</span>
     </div>
   </footer>
@@ -7451,16 +7560,27 @@
           'layout-cover-hero': 'Cover Hero',
           'layout-dual-executive': 'Dual Executive',
           'layout-banner-portrait': 'Banner & Portrait',
-          'layout-sharp-square': 'Sharp Square'
+          'layout-sharp-square': 'Sharp Square',
+          'layout-cover-hero-square': 'Cover Hero Square',
+          'layout-dual-executive-square': 'Dual Executive Square',
+          'layout-banner-portrait-square': 'Banner & Portrait Square',
+          'layout-classic-square': 'Classic Centered Square'
         };
         const lbl = $('currentLayoutLabel');
         if (lbl) lbl.textContent = labelMap[layoutKey] || 'Classic Centered';
 
         const cardWrapper = $('cardThemeWrapper');
         if (cardWrapper) {
-          const allLayouts = ['layout-classic', 'layout-cover-hero', 'layout-dual-executive', 'layout-banner-portrait', 'layout-sharp-square'];
+          const allLayouts = [
+            'layout-classic', 'layout-cover-hero', 'layout-dual-executive', 'layout-banner-portrait', 'layout-sharp-square',
+            'layout-cover-hero-square', 'layout-dual-executive-square', 'layout-banner-portrait-square', 'layout-classic-square'
+          ];
+          const baseLayout = (layoutKey.endsWith('-square') && layoutKey !== 'layout-sharp-square')
+            ? layoutKey.replace(/-square$/, '')
+            : layoutKey;
           allLayouts.forEach(cls => cardWrapper.classList.remove(cls));
           cardWrapper.classList.add(layoutKey);
+          if (baseLayout !== layoutKey) cardWrapper.classList.add(baseLayout);
         }
 
         scheduleAutoSave();
@@ -8250,7 +8370,7 @@
       window.updateLiveCopyright = function (val) {
         const preview = $('cardCopyrightNotice');
         if (preview) {
-          preview.textContent = val.trim() || '© ' + new Date().getFullYear() + ' ' + ($('business_name')?.value.trim() || 'Qkbiz') + '. All Rights Reserved.';
+          preview.textContent = val.trim() || '© ' + new Date().getFullYear() + ' ' + ($('business_name')?.value.trim() || 'Smartb') + '. All Rights Reserved.';
         }
       };
 
@@ -8827,7 +8947,7 @@
         textColor: '{{ card.layout_config.nfc_card.text_color|default:""|escapejs }}',
         website: 'www.qkbiz.in',
         companyName: '',
-        passTagline: 'Qkbiz Smart Pass',
+        passTagline: 'Smartb Smart Pass',
         chipSpec: 'NTAG216 · 888 BYTES',
         backTagline: 'SMART CONTACTLESS TOUCHPOINT',
         tapHint: 'Tap against any smartphone to open card',
@@ -9105,7 +9225,7 @@
         const roleVal = $('nfcInputRole')?.value.trim() || 'Designation';
         const bNameVal = $('nfcInputBackBizName')?.value.trim() || $('business_name')?.value.trim() || 'Your Company';
         const websiteVal = $('nfcInputWebsite')?.value.trim() || 'www.brandnest.in';
-        const passVal = $('nfcInputPassTagline')?.value.trim() || 'Qkbiz Smart Pass';
+        const passVal = $('nfcInputPassTagline')?.value.trim() || 'Smartb Smart Pass';
         const chipVal = $('nfcInputChipSpec')?.value.trim() || 'NTAG216 · 888 BYTES';
         const backTaglineVal = $('nfcInputBackTagline')?.value.trim() || 'SMART CONTACTLESS TOUCHPOINT';
         const tapHintVal = $('nfcInputTapHint')?.value.trim() || 'Tap against any smartphone to open card';
@@ -9512,16 +9632,19 @@
           modal.style.display = 'flex';
           modal.setAttribute('aria-hidden', 'false');
 
-          const amt = window.currentCheckoutAmount || window.personalDigitalPrice || 499;
+          const baseAmt = parseFloat(window.currentCheckoutAmount || window.personalDigitalPrice || 499) || 0;
+          const gstAmt = (baseAmt * 0.18);
+          const totalAmt = (baseAmt + gstAmt).toFixed(2);
           const title = window.currentCheckoutTitle || 'Personal Pro Smart Business Card';
 
-          if ($('rzpPriceDisplay')) $('rzpPriceDisplay').textContent = amt + '.00';
+          if ($('rzpPriceDisplay')) $('rzpPriceDisplay').textContent = totalAmt;
+          if ($('rzpGstBreakdown')) $('rzpGstBreakdown').textContent = `Base ₹${baseAmt.toFixed(2)} + GST (18%) ₹${gstAmt.toFixed(2)}`;
           if ($('rzpProductDesc')) $('rzpProductDesc').textContent = title;
-          if ($('rzpPayBtnText')) $('rzpPayBtnText').textContent = `Pay ₹${amt}.00`;
-          if ($('rzpQrAmtDisplay')) $('rzpQrAmtDisplay').innerHTML = `Total: <b>₹${amt}.00</b>`;
-          if ($('rzpScanOrText')) $('rzpScanOrText').textContent = `OR SCAN TO PAY ₹${amt}`;
-          if ($('rzpProcessSubtitle')) $('rzpProcessSubtitle').textContent = `Securing connection with Razorpay payment gateway (₹${amt}.00)...`;
-          if ($('rzpSuccessHeading')) $('rzpSuccessHeading').textContent = `Payment of ₹${amt}.00 Successful!`;
+          if ($('rzpPayBtnText')) $('rzpPayBtnText').textContent = `Pay ₹${totalAmt}`;
+          if ($('rzpQrAmtDisplay')) $('rzpQrAmtDisplay').innerHTML = `Total (incl. 18% GST): <b>₹${totalAmt}</b>`;
+          if ($('rzpScanOrText')) $('rzpScanOrText').textContent = `OR SCAN TO PAY ₹${totalAmt}`;
+          if ($('rzpProcessSubtitle')) $('rzpProcessSubtitle').textContent = `Securing connection with Razorpay payment gateway (₹${totalAmt})...`;
+          if ($('rzpSuccessHeading')) $('rzpSuccessHeading').textContent = `Payment of ₹${totalAmt} Successful!`;
 
           const normalView = $('rzpNormalView');
           const footerAction = $('rzpFooterAction');
@@ -9605,7 +9728,8 @@
 
           // Step 2: Set hidden values & submit form
           window.__rzpPaymentVerified = true;
-          const finalAmt = String(window.currentCheckoutAmount || window.personalDigitalPrice || 499);
+          const baseAmtFinal = parseFloat(window.currentCheckoutAmount || window.personalDigitalPrice || 499) || 0;
+          const finalAmt = (baseAmtFinal * 1.18).toFixed(2);
           if ($('inputRazorpayPaymentId')) $('inputRazorpayPaymentId').value = demoTxnId;
           if ($('inputRazorpayAmount')) $('inputRazorpayAmount').value = finalAmt;
           if ($('inputRazorpayMethod')) $('inputRazorpayMethod').value = window.selectedPaymentMethod || 'UPI / Card (Demo)';
@@ -9877,7 +10001,7 @@
                   </div>
 
                   <div class="nfc-face-bottom">
-                    <span class="nfc-card-brand nfc-draggable-element nfc-editable-text" id="nfcFrontPassTagline" data-key="front_pass" contenteditable="true" spellcheck="false" title="Click to edit or drag">Qkbiz Smart Pass</span>
+                    <span class="nfc-card-brand nfc-draggable-element nfc-editable-text" id="nfcFrontPassTagline" data-key="front_pass" contenteditable="true" spellcheck="false" title="Click to edit or drag">Smartb Smart Pass</span>
                     <span class="nfc-chip-spec nfc-draggable-element nfc-editable-text" id="nfcFrontChipSpec" data-key="front_chip_spec" contenteditable="true" spellcheck="false" title="Click to edit or drag">NTAG216 · 888 BYTES</span>
                   </div>
                 </div>
@@ -9961,7 +10085,7 @@
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
                 <div class="nfc-input-field">
                   <label for="nfcInputPassTagline">Bottom-Left Pass Tagline</label>
-                  <input type="text" id="nfcInputPassTagline" placeholder="Qkbiz Smart Pass" oninput="window.updateNfcCardPreview()">
+                  <input type="text" id="nfcInputPassTagline" placeholder="Smartb Smart Pass" oninput="window.updateNfcCardPreview()">
                 </div>
                 <div class="nfc-input-field">
                   <label for="nfcInputChipSpec">Bottom-Right Chip Spec</label>
@@ -10255,14 +10379,17 @@
             <span class="rzp-secured-badge">SECURE</span>
           </div>
           <div class="rzp-merchant-info">
-            <h3 class="rzp-merchant-name">Qkbiz Technologies</h3>
+            <h3 class="rzp-merchant-name">Smartb Technologies</h3>
             <p class="rzp-product-desc" id="rzpProductDesc">Personal Pro Smart Business Card · Yearly Renewable</p>
           </div>
         </div>
         <div class="rzp-header-right">
-          <div class="rzp-price-tag">
-            <span class="rzp-currency">₹</span>
-            <span class="rzp-amount" id="rzpPriceDisplay">{{ pricing.personal_digital_price|default:499 }}.00</span>
+          <div style="text-align:right;">
+            <div class="rzp-price-tag">
+              <span class="rzp-currency">₹</span>
+              <span class="rzp-amount" id="rzpPriceDisplay">{{ pricing.personal_digital_price|default:499 }}.00</span>
+            </div>
+            <div id="rzpGstBreakdown" style="font-size:10.5px;color:#CBD5E1;font-weight:600;margin-top:2px;">Includes 18% GST</div>
           </div>
           <button type="button" class="rzp-close-btn" onclick="window.closeRazorpayModal()" aria-label="Close Razorpay checkout">
             <i class="bi bi-x-lg"></i>

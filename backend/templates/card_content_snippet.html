@@ -1976,6 +1976,18 @@
   padding-top: 205px !important;
 }
 
+/* 6-9. Square-Banner Variants of the 4 Core Layouts (Square background banner corners only) */
+.card-theme-wrapper.layout-cover-hero-square .hero-gradient,
+.card-theme-wrapper.layout-dual-executive-square .hero-gradient,
+.card-theme-wrapper.layout-banner-portrait-square .hero-gradient,
+.card-theme-wrapper.layout-classic-square .hero-gradient,
+.phone-viewport .card-theme-wrapper.layout-cover-hero-square .hero-gradient,
+.phone-viewport .card-theme-wrapper.layout-dual-executive-square .hero-gradient,
+.phone-viewport .card-theme-wrapper.layout-banner-portrait-square .hero-gradient,
+.phone-viewport .card-theme-wrapper.layout-classic-square .hero-gradient {
+  border-radius: 0 !important;
+}
+
 /* ==========================================================================
    PAYMENTS & MORE SECTIONS CAROUSEL STYLES
    ========================================================================== */
@@ -2260,7 +2272,7 @@
 }
 </style>
 
-<div class="card-theme-wrapper {{ card.layout_config.layout_style|default:'layout-cover-hero' }}{% if card.layout_config.show_profile_photo is False %} hide-avatar{% endif %}{% if card.layout_config.show_company_logo is False %} hide-logo{% endif %}{% if card.layout_config.show_banner is False %} hide-banner{% endif %}"
+<div class="card-theme-wrapper {% with ls=card.layout_config.layout_style|default:'layout-cover-hero' %}{{ ls }}{% if ls == 'layout-cover-hero-square' %} layout-cover-hero{% elif ls == 'layout-dual-executive-square' %} layout-dual-executive{% elif ls == 'layout-banner-portrait-square' %} layout-banner-portrait{% elif ls == 'layout-classic-square' %} layout-classic{% endif %}{% endwith %}{% if card.layout_config.show_profile_photo is False %} hide-avatar{% endif %}{% if card.layout_config.show_company_logo is False %} hide-logo{% endif %}{% if card.layout_config.show_banner is False %} hide-banner{% endif %}"
      id="cardThemeWrapper"
      style="--blue: {{ card.theme_color|default:'#087cff' }}; --card-primary: {{ card.theme_color|default:'#087cff' }}; --card-font: '{{ card.layout_config.font|default:'DM Sans' }}'; font-family: var(--card-font), 'DM Sans', sans-serif;">
 
@@ -2830,7 +2842,7 @@
               </div>
             {% endif %}
             <div class="yt-channel-meta">
-              <div class="yt-channel-name" id="pYtChannelName">{% if card and card.layout_config and card.layout_config.yt_channel_name %}{{ card.layout_config.yt_channel_name }}{% elif card and card.business_name %}{{ card.business_name }}{% elif card and card.owner_name %}{{ card.owner_name }}{% else %}Qkbiz Official{% endif %}</div>
+              <div class="yt-channel-name" id="pYtChannelName">{% if card and card.layout_config and card.layout_config.yt_channel_name %}{{ card.layout_config.yt_channel_name }}{% elif card and card.business_name %}{{ card.business_name }}{% elif card and card.owner_name %}{{ card.owner_name }}{% else %}Smartb Official{% endif %}</div>
               <div class="yt-channel-subs" id="pYtSubscribers">{{ card.layout_config.yt_subscribers|default:'1.2K Subscribers' }}</div>
             </div>
           </div>
@@ -2915,7 +2927,7 @@
         {% if card.layout_config.settings and card.layout_config.settings.copyright %}
           {{ card.layout_config.settings.copyright }}
         {% else %}
-          &copy; 2026 {{ card.business_name|default:"Qkbiz" }}. All Rights Reserved.
+          &copy; 2026 {{ card.business_name|default:"Smartb" }}. All Rights Reserved.
         {% endif %}
       </div>
     </div>
@@ -3681,11 +3693,26 @@ function handleCallbackSubmit(e) {
   e.preventDefault();
   const form = document.getElementById('callbackForm');
   const feedback = document.getElementById('formFeedback');
-  const name = document.getElementById('visitorName')?.value || '';
-  const email = document.getElementById('visitorEmail')?.value || '';
-  const phone = document.getElementById('visitorPhone')?.value || '';
-  const message = document.getElementById('visitorMessage')?.value || '';
+  const submitBtn = document.getElementById('btnSubmitCallback');
+  const name = (document.getElementById('visitorName')?.value || '').trim();
+  const email = (document.getElementById('visitorEmail')?.value || '').trim();
+  const phone = (document.getElementById('visitorPhone')?.value || '').trim();
+  const message = (document.getElementById('visitorMessage')?.value || '').trim();
   const cardSlug = '{{ card.slug }}';
+
+  if (!name) {
+    if (feedback) {
+      feedback.textContent = 'Please enter your name.';
+      feedback.style.color = '#dc2626';
+      feedback.style.display = 'block';
+    }
+    return;
+  }
+
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Submitting...';
+  }
 
   // Send real lead to backend database
   fetch(`/card/${cardSlug}/lead/`, {
@@ -3698,21 +3725,32 @@ function handleCallbackSubmit(e) {
       })(),
     },
     body: JSON.stringify({ name: name, email: email, phone: phone, message: message })
-  }).then(function(res) { return res.json(); })
-    .then(function(data) {
+  }).then(function(res) {
+      return res.json().then(function(data) { return { ok: res.ok, data: data }; });
+    })
+    .then(function(result) {
+      if (!result.ok || result.data.error) {
+        throw new Error(result.data.error || 'Could not submit request.');
+      }
       if (feedback) {
         feedback.textContent = 'Thank you! We will get back to you shortly.';
+        feedback.style.color = '';
         feedback.style.display = 'block';
       }
       showSnippetToast('Inquiry submitted successfully!');
       if (form) form.reset();
     }).catch(function(err) {
       if (feedback) {
-        feedback.textContent = 'Thank you! We will get back to you shortly.';
+        feedback.textContent = err.message || 'Unable to submit request. Please try again.';
+        feedback.style.color = '#dc2626';
         feedback.style.display = 'block';
       }
-      showSnippetToast('Inquiry submitted!');
-      if (form) form.reset();
+      showSnippetToast('Submission failed. Please try again.');
+    }).finally(function() {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Submit request';
+      }
     });
 }
 
@@ -4351,7 +4389,7 @@ window.handlePaymentAction = function(appKey) {
       return;
     }
 
-    const owner = (document.getElementById('pBusinessName')?.textContent || 'Qkbiz User').trim();
+    const owner = (document.getElementById('pBusinessName')?.textContent || 'Smartb User').trim();
     const params = `pa=${encodeURIComponent(val)}&pn=${encodeURIComponent(owner)}&cu=INR`;
     const upiUrl = `upi://pay?${params}`;
     const ua = navigator.userAgent || '';

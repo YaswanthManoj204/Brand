@@ -15,19 +15,19 @@
   <div class="col-lg-5 col-xl-4">
     <!-- Platform Switcher -->
     <div class="d-flex justify-content-center mb-3">
-      <div style="background:#F1F5F9;border:1px solid #E2E8F0;padding:4px;border-radius:12px;display:inline-flex;gap:4px;">
-        <button type="button" class="btn btn-sm btn-dark rounded-pill px-3 py-1 fw-semibold" id="tabAppleWallet" onclick="switchWalletPlatform('apple')">
+      <div class="w-100 d-flex justify-content-center" style="background:#F1F5F9;border:1px solid #E2E8F0;padding:4px;border-radius:12px;max-width:340px;gap:4px;">
+        <button type="button" class="btn btn-sm btn-dark rounded-pill px-3 py-2 fw-semibold flex-fill" id="tabAppleWallet" onclick="switchWalletPlatform('apple')">
           <i class="bi bi-apple me-1"></i> Apple Wallet
         </button>
-        <button type="button" class="btn btn-sm btn-light border-0 rounded-pill px-3 py-1 fw-semibold text-secondary" id="tabGoogleWallet" onclick="switchWalletPlatform('google')">
+        <button type="button" class="btn btn-sm btn-light border-0 rounded-pill px-3 py-2 fw-semibold text-secondary flex-fill" id="tabGoogleWallet" onclick="switchWalletPlatform('google')">
           <i class="bi bi-google me-1"></i> Google Wallet
         </button>
       </div>
     </div>
 
     <!-- Pass Mockup Card -->
-    <div class="p-4 rounded-4 shadow-sm" style="background:#FFFFFF;border:1px solid #E2E8F0;">
-      <div id="passContainer" style="background:#1A1744;border-radius:24px;overflow:hidden;box-shadow:0 16px 36px rgba(0,0,0,0.25);color:#FFFFFF;padding:22px 20px 24px;transition:background 0.25s ease;">
+    <div class="p-3 p-sm-4 rounded-4 shadow-sm mx-auto" style="background:#FFFFFF;border:1px solid #E2E8F0;max-width:380px;width:100%;">
+      <div id="passContainer" style="background:#1A1744;border-radius:24px;overflow:hidden;box-shadow:0 16px 36px rgba(0,0,0,0.25);color:#FFFFFF;padding:20px 18px 22px;transition:background 0.25s ease;width:100%;">
         <!-- Pass Header (Logo) -->
         <div class="d-flex align-items-center justify-content-between mb-3">
           <div style="width:48px;height:48px;background:#FFFFFF;border-radius:12px;padding:4px;display:grid;place-items:center;overflow:hidden;">
@@ -55,7 +55,7 @@
             {{ selected_card.owner_name|default:"Brand Owner" }}
           </div>
           <small style="color:rgba(255,255,255,0.85);font-size:12px;" id="passBusinessName">
-            {{ selected_card.business_name|default:"Qkbiz" }}
+            {{ selected_card.business_name|default:"Smartb" }}
           </small>
         </div>
 
@@ -76,11 +76,11 @@
 
   <!-- Right Column: Controls -->
   <div class="col-lg-7 col-xl-8">
-    <div class="card border-0 shadow-sm p-4" style="border-radius:20px;border:1px solid #E2E8F0 !important;background:#FFFFFF;">
+    <div class="card border-0 shadow-sm p-3 p-sm-4" style="border-radius:20px;border:1px solid #E2E8F0 !important;background:#FFFFFF;">
       <!-- Pull Content Dropdown -->
       <div class="mb-4">
         <label class="form-label small fw-bold text-secondary">Pull content from</label>
-        <select class="form-select" id="walletCardSelect" style="border-radius:12px;font-size:13.5px;" onchange="changeWalletCard(this)">
+        <select class="form-select w-100" id="walletCardSelect" style="border-radius:12px;font-size:13.5px;min-height:44px;" onchange="changeWalletCard(this)">
           {% for card in cards %}
             <option value="{{ card.id }}" data-slug="{{ card.slug }}" data-name="{{ card.owner_name|default:card.business_name }}" data-company="{{ card.business_name }}" data-tagline="{{ card.tagline }}" data-role="{{ card.layout_config.role_title|default:'LEADERSHIP' }}" data-logo="{% if card.logo %}{{ card.logo.url }}{% endif %}" {% if card.id == selected_card.id %}selected{% endif %}>
               {{ card.owner_name|default:card.business_name }} ({{ card.slug }})
@@ -89,7 +89,7 @@
             <option value="">No cards created yet</option>
           {% endfor %}
         </select>
-        <div class="d-flex align-items-center justify-content-between p-3 mt-2 rounded-3" style="background:#F8FAFC;border:1px solid #E2E8F0;font-size:12.5px;">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 p-3 mt-2 rounded-3" style="background:#F8FAFC;border:1px solid #E2E8F0;font-size:12.5px;">
           <span style="color:#64748B;"><i class="bi bi-person me-1"></i> Your name, role, and photo come from your card.</span>
           {% if selected_card %}
             <a href="{% url 'card_edit' card_id=selected_card.card_id %}" class="fw-bold text-primary text-decoration-none">Edit Card &rarr;</a>
@@ -102,39 +102,47 @@
       <!-- Color Swatches -->
       <div class="mb-4">
         <label class="form-label small fw-bold text-secondary">Colours</label>
-        <div class="d-flex gap-3 flex-wrap">
-          <button type="button" class="btn p-3 rounded-4 border text-center color-swatch active-swatch" data-color="#1A1744" onclick="setPassColor('#1A1744', this)" style="min-width:85px;border-color:#10B981 !important;background:#F0FDF4;">
+        <div class="row g-2">
+          <div class="col-6 col-sm-3">
+          <button type="button" class="btn p-3 rounded-4 border text-center color-swatch active-swatch w-100" data-color="#1A1744" onclick="setPassColor('#1A1744', this)" style="border-color:#10B981 !important;background:#F0FDF4;">
             <div style="width:32px;height:32px;background:#1A1744;border-radius:50%;margin:0 auto 6px;display:grid;place-items:center;color:#FFFFFF;font-size:14px;">
               <i class="bi bi-check-lg"></i>
             </div>
             <small class="fw-bold d-block text-dark" style="font-size:12px;">Brand</small>
           </button>
+          </div>
 
-          <button type="button" class="btn p-3 rounded-4 border text-center color-swatch" data-color="#0F172A" onclick="setPassColor('#0F172A', this)" style="min-width:85px;background:#FFFFFF;">
+          <div class="col-6 col-sm-3">
+          <button type="button" class="btn p-3 rounded-4 border text-center color-swatch w-100" data-color="#0F172A" onclick="setPassColor('#0F172A', this)" style="background:#FFFFFF;">
             <div style="width:32px;height:32px;background:#0F172A;border-radius:50%;margin:0 auto 6px;"></div>
             <small class="fw-bold d-block text-secondary" style="font-size:12px;">Navy</small>
           </button>
+          </div>
 
-          <button type="button" class="btn p-3 rounded-4 border text-center color-swatch" data-color="#334155" onclick="setPassColor('#334155', this)" style="min-width:85px;background:#FFFFFF;">
+          <div class="col-6 col-sm-3">
+          <button type="button" class="btn p-3 rounded-4 border text-center color-swatch w-100" data-color="#334155" onclick="setPassColor('#334155', this)" style="background:#FFFFFF;">
             <div style="width:32px;height:32px;background:#334155;border-radius:50%;margin:0 auto 6px;"></div>
             <small class="fw-bold d-block text-secondary" style="font-size:12px;">Charcoal</small>
           </button>
+          </div>
 
-          <button type="button" class="btn p-3 rounded-4 border text-center color-swatch" data-color="#059669" onclick="setPassColor('#059669', this)" style="min-width:85px;background:#FFFFFF;">
+          <div class="col-6 col-sm-3">
+          <button type="button" class="btn p-3 rounded-4 border text-center color-swatch w-100" data-color="#059669" onclick="setPassColor('#059669', this)" style="background:#FFFFFF;">
             <div style="width:32px;height:32px;background:#059669;border-radius:50%;margin:0 auto 6px;"></div>
             <small class="fw-bold d-block text-secondary" style="font-size:12px;">Emerald</small>
           </button>
+          </div>
         </div>
       </div>
 
       <!-- Logo Section -->
       <div class="mb-4 pb-3 border-bottom">
         <label class="form-label small fw-bold text-secondary">Logo</label>
-        <div class="d-flex align-items-center gap-3">
-          <div style="width:64px;height:64px;border:1px solid #E2E8F0;border-radius:14px;padding:6px;display:grid;place-items:center;background:#FFFFFF;">
+        <div class="d-flex flex-wrap align-items-center gap-3">
+          <div style="width:64px;height:64px;border:1px solid #E2E8F0;border-radius:14px;padding:6px;display:grid;place-items:center;background:#FFFFFF;flex-shrink:0;">
             <img id="logoPreviewThumb" src="{% if selected_card.logo %}{{ selected_card.logo.url }}{% endif %}" alt="Logo" style="width:100%;height:100%;object-fit:contain;">
           </div>
-          <div>
+          <div style="min-width:0;flex:1 1 180px;">
             <strong style="font-size:13px;display:block;">Your logo</strong>
             <small style="color:#64748B;font-size:12px;display:block;margin-bottom:8px;">Appears at the top of your pass. PNG or SVG, max 5MB.</small>
             <button type="button" class="btn btn-sm btn-outline-danger rounded-pill" onclick="removePassLogo()">
@@ -147,9 +155,9 @@
       <!-- Banner Section -->
       <div class="mb-4">
         <label class="form-label small fw-bold text-secondary">Banner</label>
-        <div class="d-flex align-items-center gap-3">
-          <div style="width:84px;height:44px;border-radius:10px;background:linear-gradient(135deg, #0EA5E9 0%, #10B981 100%);"></div>
-          <div>
+        <div class="d-flex flex-wrap align-items-center gap-3">
+          <div style="width:84px;height:44px;border-radius:10px;background:linear-gradient(135deg, #0EA5E9 0%, #10B981 100%);flex-shrink:0;"></div>
+          <div style="min-width:0;flex:1 1 180px;">
             <strong style="font-size:13px;display:block;">Your banner</strong>
             <small style="color:#64748B;font-size:12px;display:block;margin-bottom:8px;">Shown behind your name on the pass. Dimension: 624 x 246 pixels.</small>
             <button type="button" class="btn btn-sm btn-outline-danger rounded-pill" onclick="alert('Banner reset to default gradient.');">
@@ -165,20 +173,23 @@
 
 {% block extra_js %}
 <script>
+  let currentWalletPlatform = 'apple';
+
   function switchWalletPlatform(platform) {
+    currentWalletPlatform = platform;
     const btnA = document.getElementById('tabAppleWallet');
     const btnG = document.getElementById('tabGoogleWallet');
     const icon = document.getElementById('walletActionIcon');
     const text = document.getElementById('walletActionText');
 
     if (platform === 'apple') {
-      btnA.className = 'btn btn-sm btn-dark rounded-pill px-3 py-1 fw-semibold';
-      btnG.className = 'btn btn-sm btn-light border-0 rounded-pill px-3 py-1 fw-semibold text-secondary';
+      btnA.className = 'btn btn-sm btn-dark rounded-pill px-3 py-2 fw-semibold flex-fill';
+      btnG.className = 'btn btn-sm btn-light border-0 rounded-pill px-3 py-2 fw-semibold text-secondary flex-fill';
       icon.className = 'bi bi-apple fs-5';
       text.textContent = 'Add to Apple Wallet';
     } else {
-      btnG.className = 'btn btn-sm btn-dark rounded-pill px-3 py-1 fw-semibold';
-      btnA.className = 'btn btn-sm btn-light border-0 rounded-pill px-3 py-1 fw-semibold text-secondary';
+      btnG.className = 'btn btn-sm btn-dark rounded-pill px-3 py-2 fw-semibold flex-fill';
+      btnA.className = 'btn btn-sm btn-light border-0 rounded-pill px-3 py-2 fw-semibold text-secondary flex-fill';
       icon.className = 'bi bi-google fs-5';
       text.textContent = 'Add to Google Wallet';
     }

@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Business Cards Manager · Qkbiz SaaS</title>
+    <title>Business Cards Manager · Smartb SaaS</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,11 +19,21 @@
             --bg: #F8FAFC;
             --card-border: #E2E8F0;
         }
+        html, body {
+            overflow-x: hidden;
+            max-width: 100%;
+        }
         body {
             font-family: 'Plus Jakarta Sans', sans-serif;
             background-color: var(--bg);
             color: var(--ink);
             min-height: 100vh;
+        }
+        @media (max-width: 576px) {
+            .navbar .container { flex-wrap: wrap; gap: 10px; }
+            .stat-card { padding: 14px; }
+            .card-item-actions { flex-wrap: wrap; gap: 6px; }
+            #myCardsDashboardTabs .nav-link { font-size: 13px; padding: 8px 14px !important; white-space: nowrap; }
         }
         .navbar {
             background: #ffffff;
@@ -111,7 +121,7 @@
     <nav class="navbar navbar-expand-lg sticky-top py-3">
         <div class="container">
             <a class="brand-logo" href="{% url 'landing' %}">
-                <img src="{% static 'img/qkbiz-logo.png' %}" alt="Qkbiz" style="height:34px;width:auto;">
+                <img src="{% static 'img/qkbiz-logo.png' %}" alt="Smartb" style="height:34px;width:auto;">
             </a>
             <div class="d-flex align-items-center gap-2">
                 {% if enterprise_quota.is_enterprise and enterprise_quota.is_ceo %}
@@ -149,8 +159,12 @@
                     </a>
                 {% endif %}
                 {% if user.is_authenticated %}
+                <button type="button" class="btn btn-outline-primary rounded-pill px-3 py-2 fw-semibold position-relative" onclick="switchMyCardsTab('inbox')" id="btnNavEnquiryInbox" title="Enquiry Inbox">
+                    <i class="bi bi-bell-fill me-1"></i> <span class="d-none d-sm-inline">Inbox</span>
+                    <span class="badge rounded-pill bg-danger ms-1 {% if not unread_enquiries_count %}d-none{% endif %}" id="navUnreadBadge">{{ unread_enquiries_count }}</span>
+                </button>
                 <a href="{% url 'logout' %}" class="btn btn-outline-danger rounded-pill px-3 py-2 fw-semibold" id="btnCardListSignOut">
-                    <i class="bi bi-box-arrow-right me-1"></i> Sign Out
+                    <i class="bi bi-box-arrow-right me-1"></i> <span class="d-none d-sm-inline">Sign Out</span>
                 </a>
                 {% endif %}
             </div>
@@ -276,7 +290,7 @@
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
             <div>
                 <h2 class="fw-bold mb-1">Smart Business Cards</h2>
-                <p class="text-muted mb-0">Manage, preview, edit, or delete all smart business cards in Qkbiz.</p>
+                <p class="text-muted mb-0">Manage, preview, edit, or delete all smart business cards in Smartb.</p>
             </div>
             <div class="d-flex align-items-center gap-2">
                 {% if enterprise_quota.is_enterprise and enterprise_quota.is_ceo %}
@@ -309,46 +323,226 @@
 
         <!-- Metric Stat Cards -->
         <div class="row g-3 mb-4">
-            <div class="col-md-4">
+            <div class="col-6 col-lg-3">
                 <div class="stat-card">
                     <div class="d-flex align-items-center justify-content-between">
                         <div>
                             <span class="text-muted small fw-semibold text-uppercase">Total Cards</span>
                             <h3 class="fw-bold mb-0 mt-1">{{ total_count }}</h3>
                         </div>
-                        <div class="bg-primary bg-opacity-10 text-primary rounded-4 p-3 fs-4">
+                        <div class="bg-primary bg-opacity-10 text-primary rounded-4 p-3 fs-4 d-none d-sm-flex">
                             <i class="bi bi-id-card"></i>
                         </div>
                     </div>
                 </div>
             </div>
-            <div class="col-md-4">
+            <div class="col-6 col-lg-3">
                 <div class="stat-card">
                     <div class="d-flex align-items-center justify-content-between">
                         <div>
-                            <span class="text-muted small fw-semibold text-uppercase">Active &amp; Published</span>
-                            <h3 class="fw-bold mb-0 mt-1 text-success">{{ published_count }}</h3>
-                        </div>
-                        <div class="bg-success bg-opacity-10 text-success rounded-4 p-3 fs-4">
-                            <i class="bi bi-check-circle"></i>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="stat-card">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <div>
-                            <span class="text-muted small fw-semibold text-uppercase">Total Card Views</span>
+                            <span class="text-muted small fw-semibold text-uppercase">Total Views</span>
                             <h3 class="fw-bold mb-0 mt-1 text-info">{{ total_views }}</h3>
                         </div>
-                        <div class="bg-info bg-opacity-10 text-info rounded-4 p-3 fs-4">
+                        <div class="bg-info bg-opacity-10 text-info rounded-4 p-3 fs-4 d-none d-sm-flex">
                             <i class="bi bi-eye"></i>
                         </div>
                     </div>
                 </div>
             </div>
+            <div class="col-6 col-lg-3">
+                <div class="stat-card">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <span class="text-muted small fw-semibold text-uppercase">Unique Visitors</span>
+                            <h3 class="fw-bold mb-0 mt-1 text-success">{{ unique_visitors|default:0 }}</h3>
+                        </div>
+                        <div class="bg-success bg-opacity-10 text-success rounded-4 p-3 fs-4 d-none d-sm-flex">
+                            <i class="bi bi-people"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="stat-card" style="cursor:pointer;" onclick="switchMyCardsTab('inbox')">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <span class="text-muted small fw-semibold text-uppercase">Enquiries</span>
+                            <div class="d-flex align-items-center gap-2 mt-1">
+                                <h3 class="fw-bold mb-0 text-primary">{{ total_enquiries|default:0 }}</h3>
+                                <span class="badge rounded-pill bg-danger {% if not unread_enquiries_count %}d-none{% endif %}" id="statUnreadBadge">{{ unread_enquiries_count }} unread</span>
+                            </div>
+                        </div>
+                        <div class="bg-warning bg-opacity-10 text-warning rounded-4 p-3 fs-4 d-none d-sm-flex">
+                            <i class="bi bi-inbox-fill"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
+
+        <!-- Dashboard Section Tabs -->
+        <ul class="nav nav-pills gap-2 mb-4 flex-nowrap overflow-auto pb-1" id="myCardsDashboardTabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link rounded-pill px-4 fw-semibold {% if active_tab == 'cards' %}active{% endif %}" id="tabBtnCards" type="button" onclick="switchMyCardsTab('cards')">
+                    <i class="bi bi-grid-fill me-1"></i> My Cards ({{ total_count }})
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link rounded-pill px-4 fw-semibold {% if active_tab == 'analytics' %}active{% endif %}" id="tabBtnAnalytics" type="button" onclick="switchMyCardsTab('analytics')">
+                    <i class="bi bi-graph-up-arrow me-1"></i> Analytics
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link rounded-pill px-4 fw-semibold {% if active_tab == 'inbox' %}active{% endif %}" id="tabBtnInbox" type="button" onclick="switchMyCardsTab('inbox')">
+                    <i class="bi bi-envelope-paper-fill me-1"></i> Enquiry Inbox
+                    <span class="badge rounded-pill bg-danger ms-1 {% if not unread_enquiries_count %}d-none{% endif %}" id="tabUnreadBadge">{{ unread_enquiries_count }}</span>
+                </button>
+            </li>
+        </ul>
+
+        <!-- TAB 2: ANALYTICS DASHBOARD -->
+        <div id="panelAnalytics" class="{% if active_tab != 'analytics' %}d-none{% endif %} mb-4">
+            <div class="card border-0 rounded-4 shadow-sm p-4 mb-4">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                    <div>
+                        <h5 class="fw-bold mb-0">Activity (Last 7 Days)</h5>
+                        <p class="text-muted small mb-0">Real-time views, action clicks, and callback enquiries across your cards.</p>
+                    </div>
+                    <span class="badge bg-light text-dark border rounded-pill px-3 py-2">
+                        Action Clicks: <strong>{{ total_clicks|default:0 }}</strong>
+                    </span>
+                </div>
+                <div class="row g-3 text-center mb-4">
+                    <div class="col-4">
+                        <small class="text-muted fw-semibold d-block mb-1">Views</small>
+                        <div style="font-size:28px;font-weight:800;color:#EC4899;line-height:1.1;">{{ total_views|default:0 }}</div>
+                    </div>
+                    <div class="col-4">
+                        <small class="text-muted fw-semibold d-block mb-1">Enquiries</small>
+                        <div style="font-size:28px;font-weight:800;color:#3B82F6;line-height:1.1;">{{ total_enquiries|default:0 }}</div>
+                    </div>
+                    <div class="col-4">
+                        <small class="text-muted fw-semibold d-block mb-1">Clicks</small>
+                        <div style="font-size:28px;font-weight:800;color:#10B981;line-height:1.1;">{{ total_clicks|default:0 }}</div>
+                    </div>
+                </div>
+                <div style="position:relative;height:240px;width:100%;">
+                    <canvas id="myCardsAnalyticsChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+                <div class="card-header bg-white border-0 py-3 px-4">
+                    <h5 class="fw-bold mb-0">Card-wise Analytics</h5>
+                </div>
+                {% if cards %}
+                <div class="table-responsive">
+                    <table class="table align-middle table-hover mb-0">
+                        <thead class="table-light text-muted small text-uppercase">
+                            <tr>
+                                <th class="ps-4">Business Card</th>
+                                <th class="text-center">Views</th>
+                                <th class="text-center">Unique Visitors</th>
+                                <th class="text-center">Action Clicks</th>
+                                <th class="text-center">Enquiries</th>
+                                <th class="text-end pe-4">Last Activity</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for c in cards %}
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="fw-semibold text-dark">{{ c.business_name|default:"Untitled Business" }}</div>
+                                    <div class="text-muted small">{{ c.owner_name }} &middot; <code>{{ c.slug }}</code></div>
+                                </td>
+                                <td class="text-center fw-bold">{{ c.views_count|default:0 }}</td>
+                                <td class="text-center fw-semibold text-success">{{ c.unique_visitors_count|default:0 }}</td>
+                                <td class="text-center fw-semibold text-primary">{{ c.clicks_count|default:0 }}</td>
+                                <td class="text-center">
+                                    <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-2.5 py-1 fw-bold">{{ c.enquiries_count|default:0 }}</span>
+                                    {% if c.unread_enquiries_count %}
+                                    <span class="badge bg-danger rounded-pill ms-1">{{ c.unread_enquiries_count }} new</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end pe-4 text-muted small">{{ c.last_activity_at|date:"M d, Y · h:i A" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="p-4 text-center text-muted small">Create your first business card to start tracking analytics.</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- TAB 3: ENQUIRY INBOX -->
+        <div id="panelInbox" class="{% if active_tab != 'inbox' %}d-none{% endif %} mb-4">
+            <div class="card border-0 rounded-4 shadow-sm overflow-hidden">
+                <div class="card-header bg-white border-0 py-3 px-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div>
+                        <h5 class="fw-bold mb-0">
+                            <i class="bi bi-inbox-fill text-primary me-2"></i>Enquiry Inbox
+                            <span class="badge rounded-pill bg-danger ms-2 {% if not unread_enquiries_count %}d-none{% endif %}" id="inboxHeaderUnreadBadge">{{ unread_enquiries_count }} Unread</span>
+                        </h5>
+                        <p class="text-muted small mb-0">Callback requests submitted from your published business cards.</p>
+                    </div>
+                    <div class="btn-group btn-group-sm" role="group">
+                        <button type="button" class="btn btn-outline-primary active" id="btnFilterAllEnquiries" onclick="filterEnquiries('all', this)">All ({{ total_enquiries|default:0 }})</button>
+                        <button type="button" class="btn btn-outline-primary" id="btnFilterUnreadEnquiries" onclick="filterEnquiries('unread', this)">Unread</button>
+                    </div>
+                </div>
+
+                {% if enquiries %}
+                <div class="list-group list-group-flush" id="enquiryListGroup">
+                    {% for eq in enquiries %}
+                    <button type="button"
+                            class="list-group-item list-group-item-action p-3 p-md-4 border-top enquiry-row {% if not eq.is_read %}bg-primary bg-opacity-10{% endif %}"
+                            data-enquiry-id="{{ eq.id }}"
+                            data-is-read="{% if eq.is_read %}true{% else %}false{% endif %}"
+                            onclick="openEnquiryModal({{ eq.id }})">
+                        <div class="d-flex flex-wrap align-items-start justify-content-between gap-2">
+                            <div class="d-flex align-items-start gap-3" style="min-width:0;flex:1;">
+                                <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold flex-shrink-0 {% if not eq.is_read %}bg-primary text-white{% else %}bg-light text-secondary border{% endif %}" style="width:42px;height:42px;">
+                                    {{ eq.name|slice:":1"|upper }}
+                                </div>
+                                <div style="min-width:0;flex:1;">
+                                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                                        <span class="fw-bold text-dark">{{ eq.name }}</span>
+                                        <span class="badge rounded-pill enquiry-status-badge {% if eq.is_read %}bg-light text-muted border{% else %}bg-danger text-white{% endif %}">
+                                            {% if eq.is_read %}Read{% else %}Unread{% endif %}
+                                        </span>
+                                        {% if eq.card %}
+                                        <span class="badge bg-info-subtle text-info-emphasis rounded-pill">{{ eq.card.business_name|default:eq.card.owner_name }}</span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="text-muted small mt-1 d-flex flex-wrap gap-3">
+                                        {% if eq.phone %}<span><i class="bi bi-telephone me-1"></i>{{ eq.phone }}</span>{% endif %}
+                                        {% if eq.email %}<span><i class="bi bi-envelope me-1"></i>{{ eq.email }}</span>{% endif %}
+                                    </div>
+                                    {% if eq.message %}
+                                    <p class="text-secondary small mb-0 mt-1 text-truncate" style="max-width:680px;">{{ eq.message }}</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="text-muted small text-nowrap">
+                                {{ eq.created_at|date:"M d, Y · h:i A" }}
+                            </div>
+                        </div>
+                    </button>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="p-5 text-center" id="enquiryEmptyState">
+                    <div class="text-muted display-5 mb-2"><i class="bi bi-inbox"></i></div>
+                    <h5 class="fw-bold mb-1">No Enquiries Yet</h5>
+                    <p class="text-muted small mb-0">When visitors submit the "Request a callback" form on any of your business cards, their details will appear here.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div id="panelCards" class="{% if active_tab != 'cards' %}d-none{% endif %}">
 
         {% if enterprise_quota.is_enterprise and enterprise_quota.is_ceo %}
         <!-- Team Members & Employee Card Delegation -->
@@ -576,7 +770,61 @@
             </div>
         </div>
         {% endif %}
+        </div><!-- /#panelCards -->
 
+    </div>
+
+    <!-- Enquiry Detail Modal -->
+    <div class="modal fade" id="enquiryDetailModal" tabindex="-1" aria-labelledby="enquiryDetailModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow-lg">
+                <div class="modal-header border-0 pb-0">
+                    <div>
+                        <span class="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-1 mb-1" id="eqModalCardBadge">Business Card</span>
+                        <h5 class="modal-title fw-bold" id="enquiryDetailModalLabel">Callback Enquiry</h5>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="eqModalLoading" class="text-center py-4">
+                        <div class="spinner-border text-primary" role="status"></div>
+                        <div class="text-muted small mt-2">Loading enquiry details...</div>
+                    </div>
+                    <div id="eqModalError" class="alert alert-danger d-none rounded-3 small mb-0"></div>
+                    <div id="eqModalContent" class="d-none">
+                        <div class="mb-3 pb-2 border-bottom">
+                            <div class="text-muted small">Customer Name</div>
+                            <div class="fw-bold fs-5 text-dark" id="eqModalName"></div>
+                            <div class="text-muted small mt-1" id="eqModalDate"></div>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-sm-6">
+                                <div class="p-2 rounded-3 bg-light border">
+                                    <div class="text-muted small">Phone</div>
+                                    <div class="fw-semibold small text-break" id="eqModalPhone">—</div>
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="p-2 rounded-3 bg-light border">
+                                    <div class="text-muted small">Email</div>
+                                    <div class="fw-semibold small text-break" id="eqModalEmail">—</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="text-muted small mb-1">Message / Enquiry Details</div>
+                            <div class="p-3 rounded-3 bg-light border small text-dark" id="eqModalMessage" style="white-space:pre-wrap;"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0 d-flex justify-content-between">
+                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" id="eqModalToggleReadBtn" onclick="toggleCurrentEnquiryRead()">
+                        Mark as Unread
+                    </button>
+                    <button type="button" class="btn btn-sm btn-primary rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- Enterprise Limit Reached / Add More Users Modal -->
@@ -664,7 +912,7 @@
                     </div>
                     <div>
                         <div style="font-size:14.5px;font-weight:700;display:flex;align-items:center;gap:6px;">
-                            Qkbiz SaaS
+                            Smartb SaaS
                             <span style="font-size:10px;font-weight:800;background:#F59E0B;color:#111827;padding:2px 6px;border-radius:4px;">TEST MODE</span>
                         </div>
                         <div id="topupRzpDesc" style="font-size:12px;color:#CBD5E1;">Add +1 Business Card</div>
@@ -748,7 +996,7 @@
                             </div>
                             <div class="input-group">
                                 <span class="input-group-text bg-light border-end-0"><i class="bi bi-lock"></i></span>
-                                <input type="text" name="password" id="inputNewEmployeePassword" class="form-control border-start-0 font-monospace" placeholder="e.g. Qkbiz@2026" required>
+                                <input type="text" name="password" id="inputNewEmployeePassword" class="form-control border-start-0 font-monospace" placeholder="e.g. Smartb@2026" required>
                             </div>
                             <div class="form-text small">You can share this password directly with the employee.</div>
                         </div>
@@ -968,6 +1216,157 @@ Your card is 100% pre-paid by {{ just_added_employee.company_name }}. Click the 
             } catch(err) {}
         }
     });
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+    let currentModalEnquiryId = null;
+    let currentModalEnquiryIsRead = true;
+    let myCardsChartInstance = null;
+
+    function switchMyCardsTab(tabName) {
+        const tabs = ['cards', 'analytics', 'inbox'];
+        tabs.forEach(t => {
+            const panel = document.getElementById('panel' + t.charAt(0).toUpperCase() + t.slice(1));
+            const btn = document.getElementById('tabBtn' + t.charAt(0).toUpperCase() + t.slice(1));
+            if (panel) panel.classList.toggle('d-none', t !== tabName);
+            if (btn) btn.classList.toggle('active', t === tabName);
+        });
+        if (tabName === 'analytics') {
+            renderMyCardsAnalyticsChart();
+        }
+    }
+
+    function renderMyCardsAnalyticsChart() {
+        const ctx = document.getElementById('myCardsAnalyticsChart');
+        if (!ctx || typeof Chart === 'undefined') return;
+        if (myCardsChartInstance) {
+            myCardsChartInstance.resize();
+            return;
+        }
+        const labels = {{ chart_labels_json|default:"[]"|safe }};
+        const viewsData = {{ chart_views_json|default:"[]"|safe }};
+        const clicksData = {{ chart_clicks_json|default:"[]"|safe }};
+        const enquiriesData = {{ chart_enquiries_json|default:"[]"|safe }};
+        myCardsChartInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    { label: 'Views', data: viewsData, borderColor: '#EC4899', backgroundColor: 'rgba(236,72,153,0.1)', fill: true, tension: 0.3, borderWidth: 2 },
+                    { label: 'Clicks', data: clicksData, borderColor: '#10B981', tension: 0.3, borderWidth: 2 },
+                    { label: 'Enquiries', data: enquiriesData, borderColor: '#3B82F6', tension: 0.3, borderWidth: 2 }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+            }
+        });
+    }
+
+    function updateUnreadBadges(count) {
+        ['navUnreadBadge', 'statUnreadBadge', 'tabUnreadBadge', 'inboxHeaderUnreadBadge'].forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            if (count > 0) {
+                el.classList.remove('d-none');
+                el.textContent = id === 'statUnreadBadge' ? `${count} unread` : (id === 'inboxHeaderUnreadBadge' ? `${count} Unread` : String(count));
+            } else {
+                el.classList.add('d-none');
+            }
+        });
+    }
+
+    function syncEnquiryRowUi(leadId, isRead) {
+        const row = document.querySelector(`.enquiry-row[data-enquiry-id="${leadId}"]`);
+        if (!row) return;
+        row.dataset.isRead = isRead ? 'true' : 'false';
+        row.classList.toggle('bg-primary', !isRead);
+        row.classList.toggle('bg-opacity-10', !isRead);
+        const badge = row.querySelector('.enquiry-status-badge');
+        if (badge) {
+            badge.textContent = isRead ? 'Read' : 'Unread';
+            badge.className = 'badge rounded-pill enquiry-status-badge ' + (isRead ? 'bg-light text-muted border' : 'bg-danger text-white');
+        }
+    }
+
+    function filterEnquiries(mode, btn) {
+        document.querySelectorAll('#btnFilterAllEnquiries, #btnFilterUnreadEnquiries').forEach(b => b.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+        document.querySelectorAll('.enquiry-row').forEach(row => {
+            const isRead = row.dataset.isRead === 'true';
+            row.classList.toggle('d-none', mode === 'unread' && isRead);
+        });
+    }
+
+    function openEnquiryModal(leadId) {
+        currentModalEnquiryId = leadId;
+        const modalEl = document.getElementById('enquiryDetailModal');
+        const loading = document.getElementById('eqModalLoading');
+        const errBox = document.getElementById('eqModalError');
+        const content = document.getElementById('eqModalContent');
+        if (loading) loading.classList.remove('d-none');
+        if (errBox) errBox.classList.add('d-none');
+        if (content) content.classList.add('d-none');
+        if (modalEl && window.bootstrap) {
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+        fetch(`/cards/enquiries/${leadId}/`, { headers: { 'Accept': 'application/json' } })
+            .then(res => res.json().then(data => ({ ok: res.ok, data })))
+            .then(({ ok, data }) => {
+                if (loading) loading.classList.add('d-none');
+                if (!ok || data.error) throw new Error(data.error || 'Failed to load enquiry.');
+                const eq = data.enquiry;
+                currentModalEnquiryIsRead = !!eq.is_read;
+                document.getElementById('eqModalCardBadge').textContent = eq.card_name || eq.card_slug || 'Business Card';
+                document.getElementById('eqModalName').textContent = eq.name || 'Visitor';
+                document.getElementById('eqModalDate').textContent = eq.created_at || '';
+                document.getElementById('eqModalPhone').textContent = eq.phone || 'Not provided';
+                document.getElementById('eqModalEmail').textContent = eq.email || 'Not provided';
+                document.getElementById('eqModalMessage').textContent = eq.message || 'No message provided.';
+                const toggleBtn = document.getElementById('eqModalToggleReadBtn');
+                if (toggleBtn) toggleBtn.textContent = eq.is_read ? 'Mark as Unread' : 'Mark as Read';
+                if (content) content.classList.remove('d-none');
+                syncEnquiryRowUi(eq.id, eq.is_read);
+                if (typeof data.unread_count === 'number') updateUnreadBadges(data.unread_count);
+            })
+            .catch(err => {
+                if (loading) loading.classList.add('d-none');
+                if (errBox) {
+                    errBox.textContent = err.message || 'Could not load enquiry details.';
+                    errBox.classList.remove('d-none');
+                }
+            });
+    }
+
+    function toggleCurrentEnquiryRead() {
+        if (!currentModalEnquiryId) return;
+        const targetState = !currentModalEnquiryIsRead;
+        const csrfMatch = document.cookie.match(/csrftoken=([^;]+)/);
+        fetch(`/cards/enquiries/${currentModalEnquiryId}/mark-read/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfMatch ? csrfMatch[1] : ''
+            },
+            body: JSON.stringify({ is_read: targetState })
+        })
+        .then(res => res.json().then(data => ({ ok: res.ok, data })))
+        .then(({ ok, data }) => {
+            if (!ok || data.error) throw new Error(data.error || 'Update failed.');
+            currentModalEnquiryIsRead = !!data.is_read;
+            const toggleBtn = document.getElementById('eqModalToggleReadBtn');
+            if (toggleBtn) toggleBtn.textContent = data.is_read ? 'Mark as Unread' : 'Mark as Read';
+            syncEnquiryRowUi(currentModalEnquiryId, data.is_read);
+            if (typeof data.unread_count === 'number') updateUnreadBadges(data.unread_count);
+        })
+        .catch(() => {});
+    }
+
+    {% if active_tab == 'analytics' %}
+    document.addEventListener('DOMContentLoaded', renderMyCardsAnalyticsChart);
+    {% endif %}
     </script>
 </body>
 </html>
