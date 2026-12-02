@@ -115,6 +115,19 @@
     </div>
 
     <div class="card-body p-4">
+      <!-- Base Per-Card Rate Auto-Calculator -->
+      <div class="p-3 mb-4 rounded-3 border bg-primary bg-opacity-10 d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div>
+          <strong style="font-size:14px;color:#0F172A;display:block;">Base Enterprise Price per Card (Auto-calculates 5, 10 &amp; 15 Card Bundles)</strong>
+          <small class="text-muted" style="font-size:12px;">Change this per-card rate (e.g. 749) to automatically calculate all digital bundle prices below.</small>
+        </div>
+        <div class="input-group" style="max-width:250px;">
+          <span class="input-group-text bg-white fw-bold">₹</span>
+          <input type="number" id="inputEnterpriseBasePerCard" class="form-control fw-bold" value="{{ pricing.enterprise_extra_card_price|default:749 }}" min="0" oninput="syncEnterpriseBundlePrices(this.value)">
+          <span class="input-group-text bg-light text-muted small">/ card</span>
+        </div>
+      </div>
+
       <div class="row g-4">
         <!-- 5 Cards Bundle -->
         <div class="col-md-4">
@@ -126,10 +139,10 @@
             <p class="text-secondary small mb-3" style="font-size:12px;">CEO card + 4 team member cards. Unlimited leads &amp; admin portal.</p>
             <div class="input-group mb-1">
               <span class="input-group-text bg-white fw-bold">₹</span>
-              <input type="number" name="enterprise_5_digital_price" class="form-control form-control-lg fw-bold" value="{{ pricing.enterprise_5_digital_price|default:999 }}" min="0" required>
+              <input type="number" id="inputEnt5Digital" name="enterprise_5_digital_price" class="form-control form-control-lg fw-bold" value="{{ pricing.enterprise_5_digital_price|default:3745 }}" min="0" required oninput="updatePerCardHint(this.value, 5, 'hintEnt5PerCard')">
               <span class="input-group-text bg-light text-muted small">/ year</span>
             </div>
-            <div class="small text-muted">Per card: <b class="text-dark">₹{{ bundles.0.per_card }}</b>/card/year</div>
+            <div class="small text-muted">Per card: <b class="text-dark" id="hintEnt5PerCard">₹{{ bundles.0.per_card }}</b>/card/year</div>
           </div>
         </div>
 
@@ -143,10 +156,10 @@
             <p class="text-secondary small mb-3" style="font-size:12px;">CEO card + 9 team member cards. Team segregation &amp; CRM lead export.</p>
             <div class="input-group mb-1">
               <span class="input-group-text bg-white fw-bold">₹</span>
-              <input type="number" name="enterprise_10_digital_price" class="form-control form-control-lg fw-bold" value="{{ pricing.enterprise_10_digital_price|default:1799 }}" min="0" required>
+              <input type="number" id="inputEnt10Digital" name="enterprise_10_digital_price" class="form-control form-control-lg fw-bold" value="{{ pricing.enterprise_10_digital_price|default:7490 }}" min="0" required oninput="updatePerCardHint(this.value, 10, 'hintEnt10PerCard')">
               <span class="input-group-text bg-light text-muted small">/ year</span>
             </div>
-            <div class="small text-muted">Per card: <b class="text-dark">₹{{ bundles.1.per_card }}</b>/card/year</div>
+            <div class="small text-muted">Per card: <b class="text-dark" id="hintEnt10PerCard">₹{{ bundles.1.per_card }}</b>/card/year</div>
           </div>
         </div>
 
@@ -160,10 +173,10 @@
             <p class="text-secondary small mb-3" style="font-size:12px;">CEO card + 14 team member cards. Custom domain assignment &amp; support.</p>
             <div class="input-group mb-1">
               <span class="input-group-text bg-white fw-bold">₹</span>
-              <input type="number" name="enterprise_15_digital_price" class="form-control form-control-lg fw-bold" value="{{ pricing.enterprise_15_digital_price|default:2499 }}" min="0" required>
+              <input type="number" id="inputEnt15Digital" name="enterprise_15_digital_price" class="form-control form-control-lg fw-bold" value="{{ pricing.enterprise_15_digital_price|default:11235 }}" min="0" required oninput="updatePerCardHint(this.value, 15, 'hintEnt15PerCard')">
               <span class="input-group-text bg-light text-muted small">/ year</span>
             </div>
-            <div class="small text-muted">Per card: <b class="text-dark">₹{{ bundles.2.per_card }}</b>/card/year</div>
+            <div class="small text-muted">Per card: <b class="text-dark" id="hintEnt15PerCard">₹{{ bundles.2.per_card }}</b>/card/year</div>
           </div>
         </div>
       </div>
@@ -262,7 +275,7 @@
           <label class="form-label fw-bold text-dark mb-1" style="font-size:14px;">Price per Extra Employee Card Slot</label>
           <div class="input-group">
             <span class="input-group-text bg-white fw-bold text-dark" style="font-size:16px;">₹</span>
-            <input type="number" name="enterprise_extra_card_price" class="form-control form-control-lg fw-extrabold text-dark" value="{{ pricing.enterprise_extra_card_price|default:749 }}" min="0" required>
+            <input type="number" id="inputEnterpriseExtraPrice" name="enterprise_extra_card_price" class="form-control form-control-lg fw-extrabold text-dark" value="{{ pricing.enterprise_extra_card_price|default:749 }}" min="0" required oninput="syncEnterpriseBundlePrices(this.value, true)">
             <span class="input-group-text bg-light text-muted small">INR / extra card slot (+ GST)</span>
           </div>
           <div class="form-text small mt-1 text-muted">Original default: ₹749 + GST per additional employee card slot.</div>
@@ -356,4 +369,33 @@
     </table>
   </div>
 </div>
+
+<script>
+  function syncEnterpriseBundlePrices(rawRate, fromExtraField) {
+    const rate = Math.max(0, parseInt(rawRate, 10) || 0);
+    const baseInput = document.getElementById('inputEnterpriseBasePerCard');
+    const extraInput = document.getElementById('inputEnterpriseExtraPrice');
+    if (fromExtraField && baseInput) baseInput.value = rate;
+    if (!fromExtraField && extraInput) extraInput.value = rate;
+
+    const map = [
+      { id: 'inputEnt5Digital', count: 5, hint: 'hintEnt5PerCard' },
+      { id: 'inputEnt10Digital', count: 10, hint: 'hintEnt10PerCard' },
+      { id: 'inputEnt15Digital', count: 15, hint: 'hintEnt15PerCard' }
+    ];
+    map.forEach(item => {
+      const el = document.getElementById(item.id);
+      if (el) el.value = rate * item.count;
+      updatePerCardHint(rate * item.count, item.count, item.hint);
+    });
+  }
+
+  function updatePerCardHint(totalVal, count, hintId) {
+    const el = document.getElementById(hintId);
+    if (!el || !count) return;
+    const total = parseFloat(totalVal) || 0;
+    const per = total / count;
+    el.textContent = '₹' + (Number.isInteger(per) ? per : per.toFixed(2));
+  }
+</script>
 
