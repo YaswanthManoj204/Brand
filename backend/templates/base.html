@@ -5,7 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <title>{% block title %}Smartb - Smart Business Card & Website Builder{% endblock %}</title>
+    <title>{% block title %}{{ site_brand_name }} - Smart Business Card & Website Builder{% endblock %}</title>
+    {% if site_favicon_url %}<link rel="icon" href="{{ site_favicon_url }}">{% endif %}
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -30,7 +31,9 @@
     <nav class="navbar navbar-expand-lg navbar-dark bg-dark py-3 sticky-top border-bottom border-dark-subtle shadow-sm">
         <div class="container">
             <a class="navbar-brand d-flex align-items-center gap-2 fw-bold fs-4" href="{% url 'landing' %}">
-                <img src="{% static 'img/qkbiz-logo.png' %}" alt="Smartb" style="height:34px;width:auto;background:#fff;padding:2px 8px;border-radius:8px;">
+                <span style="background:#fff;padding:3px 10px;border-radius:8px;display:inline-flex;align-items:center;">
+                    {% include 'includes/brand_logo.html' with logo_height='30px' %}
+                </span>
             </a>
             <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
                 <span class="navbar-toggler-icon"></span>
@@ -82,11 +85,13 @@
     <footer class="bg-dark text-white-50 py-4 mt-auto border-top border-dark-subtle">
         <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
             <div class="d-flex align-items-center gap-2">
-                <img src="{% static 'img/qkbiz-logo.png' %}" alt="Smartb" style="height:28px;width:auto;background:#fff;padding:2px 6px;border-radius:6px;">
-                <span class="text-muted">• Digital Presence Builder Platform</span>
+                <span style="background:#fff;padding:2px 8px;border-radius:6px;display:inline-flex;align-items:center;">
+                    {% include 'includes/brand_logo.html' with logo_height='26px' %}
+                </span>
+                <span class="text-muted">• {{ site_brand_name }}</span>
             </div>
             <div class="small">
-                Powered by Django REST API & Hostinger Cloud Infrastructure
+                {{ site_footer_text }}
             </div>
         </div>
     </footer>

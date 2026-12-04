@@ -2713,6 +2713,7 @@ def card_preview(request, card_id):
 
     return render(request, 'card_preview.html', {
         'card': card,
+        'pricing': get_effective_pricing(request),
         'share_url': share_url,
         'qr_target_url': qr_target_url,
         'card_subdomain_url': card_subdomain_url,
