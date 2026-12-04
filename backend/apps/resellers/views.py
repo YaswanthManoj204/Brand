@@ -342,6 +342,9 @@ def reseller_branding(request):
 
 @reseller_required
 def reseller_preview(request):
+    live_url = _build_live_url_for_request(request, request.reseller_account)
+    if live_url:
+        return redirect(live_url)
     return redirect(f"/?reseller_preview={request.reseller_account.id}")
 
 
@@ -834,6 +837,9 @@ def superadmin_publishing_requests(request):
 @dashboard_auth_required
 def superadmin_reseller_preview(request, reseller_id):
     reseller = get_object_or_404(ResellerAccount, pk=reseller_id)
+    live_url = _build_live_url_for_request(request, reseller)
+    if live_url:
+        return redirect(live_url)
     return redirect(f"/?reseller_preview={reseller.id}&from_admin=1")
 
 

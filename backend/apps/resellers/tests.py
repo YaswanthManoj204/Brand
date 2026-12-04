@@ -306,21 +306,20 @@ class Phase4WhiteLabelWebsiteAndIsolationTests(TestCase):
             'email': 'a@codex.in',
             'password': 'Password123!',
         })
-        res = self.client.get(reverse('reseller_preview'), follow=True)
-        self.assertEqual(res.status_code, 200)
-        self.assertContains(res, 'Smart Business Cards')
-        self.assertContains(res, 'Codex Cards')
-        self.assertContains(res, 'Powered by Codex Cards')
-        self.assertNotContains(res, 'Powered by Medowa Global')
-        self.assertNotContains(res, 'Become a Reseller')
+        # Live reseller preview redirects to its isolated subdomain URL
+        res = self.client.get(reverse('reseller_preview'), HTTP_HOST='localhost:8000')
+        self.assertEqual(res.status_code, 302)
+        self.assertIn('codex.localhost', res.url)
 
-        # Navigating to /card/choose/ during preview keeps reseller branding
-        choose_res = self.client.get('/card/choose/')
-        self.assertEqual(choose_res.status_code, 200)
-        self.assertContains(choose_res, 'Codex Cards')
+        # Opening main host / after ?reseller_preview= stays Smartb (never leaks across tabs)
+        self.client.get('/?reseller_preview=' + str(self.reseller_a.id))
+        main_res = self.client.get('/', HTTP_HOST='localhost:8000')
+        self.assertEqual(main_res.status_code, 200)
+        self.assertContains(main_res, 'Powered by Medowa Global')
+        self.assertNotContains(main_res, 'Powered by Codex Cards')
 
-        # Signing out during preview stays on reseller website (not Smartb)
-        out_res = self.client.get('/logout/', follow=True)
+        # Signing out on reseller subdomain stays on reseller subdomain
+        out_res = self.client.get('/logout/', HTTP_HOST='codex.localhost:8000', follow=True)
         self.assertEqual(out_res.status_code, 200)
         self.assertContains(out_res, 'Codex Cards')
         self.assertNotContains(out_res, 'Powered by Medowa Global')
