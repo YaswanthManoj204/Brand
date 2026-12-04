@@ -452,6 +452,7 @@
       <i class="bi bi-chevron-down text-white-50" style="font-size:12px;"></i>
       <ul class="dropdown-menu shadow border-0" style="font-size:13.5px;border-radius:12px;">
         <li><a class="dropdown-item py-2 fw-bold text-dark" href="{% url 'enterprise_admin_overview' %}"><i class="bi bi-buildings-fill me-2 text-warning"></i> Enterprise Admin Panel &rarr;</a></li>
+        <li><a class="dropdown-item py-2 fw-bold text-dark" href="{% url 'superadmin_resellers_list' %}"><i class="bi bi-shop-window me-2 text-info"></i> Reseller Admin Panel &rarr;</a></li>
         <li><hr class="dropdown-divider"></li>
         <li><a class="dropdown-item py-2" href="/"><i class="bi bi-globe me-2 text-primary"></i> Public Site</a></li>
         <li><a class="dropdown-item py-2" href="{% url 'card_builder' %}"><i class="bi bi-plus-circle me-2 text-success"></i> New Business Card</a></li>
@@ -460,11 +461,15 @@
       </ul>
     </div>
 
-    <!-- Button to Enterprise Super Admin Panel -->
-    <div style="padding: 12px 14px 4px;">
+    <!-- Button to Enterprise & Reseller Super Admin Panels -->
+    <div style="padding: 12px 14px 4px; display:flex; flex-direction:column; gap:8px;">
       <a href="{% url 'enterprise_admin_overview' %}" style="display:flex;align-items:center;justify-content:center;gap:8px;background:#0F172A;color:#FFFFFF;padding:10px 14px;border-radius:12px;text-decoration:none;font-weight:700;font-size:12.5px;box-shadow:0 3px 10px rgba(0,0,0,0.18);transition:all 0.2s;" onmouseover="this.style.background='#1E293B';this.style.transform='translateY(-1px)';" onmouseout="this.style.background='#0F172A';this.style.transform='translateY(0)';">
         <i class="bi bi-buildings text-warning"></i>
         <span>Enterprise Admin Panel &rarr;</span>
+      </a>
+      <a href="{% url 'superadmin_resellers_list' %}" style="display:flex;align-items:center;justify-content:center;gap:8px;background:#15254E;color:#FFFFFF;padding:10px 14px;border-radius:12px;text-decoration:none;font-weight:700;font-size:12.5px;box-shadow:0 3px 10px rgba(0,0,0,0.18);transition:all 0.2s;" onmouseover="this.style.background='#1E3A8A';this.style.transform='translateY(-1px)';" onmouseout="this.style.background='#15254E';this.style.transform='translateY(0)';">
+        <i class="bi bi-shop-window text-info"></i>
+        <span>Reseller Admin Panel &rarr;</span>
       </a>
     </div>
 
@@ -578,13 +583,16 @@
     <!-- Topbar -->
     <header class="dash-topbar">
       <a href="{% url 'dashboard_overview' %}" class="topbar-brand">
-        <span class="topbar-brand-title">Brand<span>Nest</span></span>
+        <span class="topbar-brand-title">Smart<span>b</span></span>
         <span class="badge bg-light text-secondary border px-2 py-1 ms-1" style="font-size:11px;font-weight:700;">ADMIN</span>
       </a>
 
       <div class="topbar-actions">
         <a href="{% url 'enterprise_admin_overview' %}" class="btn btn-sm btn-dark rounded-pill px-3 py-1.5 fw-bold d-inline-flex align-items-center gap-2">
           <i class="bi bi-buildings text-warning"></i> Enterprise Admin Panel &rarr;
+        </a>
+        <a href="{% url 'superadmin_resellers_list' %}" class="btn btn-sm rounded-pill px-3 py-1.5 fw-bold d-inline-flex align-items-center gap-2 text-white" style="background:#15254E;">
+          <i class="bi bi-shop-window text-info"></i> Reseller Admin Panel &rarr;
         </a>
         <a href="{% url 'card_builder' %}" class="btn-dash-primary d-none d-md-inline-flex">
           <i class="bi bi-plus-circle"></i> Create Card
