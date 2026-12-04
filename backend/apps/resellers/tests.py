@@ -2,7 +2,7 @@ from unittest.mock import patch
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
-from .models import ResellerAccount, WebsitePublishingRequest
+from .models import ResellerAccount, ResellerCustomer, WebsitePublishingRequest
 
 
 class Phase2ResellerAccountTests(TestCase):
@@ -254,3 +254,108 @@ class Phase3BrandingPublishingAndDomainTests(TestCase):
 
         custom_res = self.client.get('/', HTTP_HOST='cards.codex.in')
         self.assertEqual(custom_res.status_code, 200)
+
+
+class Phase4WhiteLabelWebsiteAndIsolationTests(TestCase):
+    def setUp(self):
+        self.user_a = User.objects.create_user(username='res_a', email='a@codex.in', password='Password123!')
+        self.reseller_a = ResellerAccount.objects.create(
+            user=self.user_a,
+            full_name='Alice Codex',
+            business_name='Codex Cards',
+            email='a@codex.in',
+            phone='+91 9000000001',
+            subdomain='codex',
+            publishing_status='live',
+            brand_name='Codex Cards',
+            primary_color='#2563EB',
+            secondary_color='#0F172A',
+            footer_text='Powered by Codex Cards',
+        )
+
+        self.user_b = User.objects.create_user(username='res_b', email='b@techworld.in', password='Password123!')
+        self.reseller_b = ResellerAccount.objects.create(
+            user=self.user_b,
+            full_name='Bob Tech',
+            business_name='TechWorld',
+            email='b@techworld.in',
+            phone='+91 9000000002',
+            subdomain='techworld',
+            publishing_status='live',
+            brand_name='TechWorld',
+            primary_color='#DC2626',
+            secondary_color='#1E293B',
+            footer_text='Powered by TechWorld',
+        )
+
+    def test_reseller_preview_uses_full_smartb_landing_with_reseller_branding(self):
+        self.client.post(reverse('reseller_login'), {
+            'email': 'a@codex.in',
+            'password': 'Password123!',
+        })
+        res = self.client.get(reverse('reseller_preview'))
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, 'Smart Business Cards')
+        self.assertContains(res, 'Codex Cards')
+        self.assertContains(res, 'Powered by Codex Cards')
+        self.assertNotContains(res, 'Powered by Medowa Global')
+        self.assertNotContains(res, 'Become a Reseller')
+
+    def test_live_white_label_branding_vs_main_smartb(self):
+        main_res = self.client.get('/', HTTP_HOST='localhost:8000')
+        self.assertEqual(main_res.status_code, 200)
+        self.assertContains(main_res, 'Powered by Medowa Global')
+        self.assertContains(main_res, 'Become a Reseller')
+
+        codex_res = self.client.get('/', HTTP_HOST='codex.localhost:8000')
+        self.assertEqual(codex_res.status_code, 200)
+        self.assertContains(codex_res, 'Codex Cards')
+        self.assertContains(codex_res, 'Powered by Codex Cards')
+        self.assertNotContains(codex_res, 'Powered by Medowa Global')
+        self.assertNotContains(codex_res, 'Become a Reseller')
+
+        plan_res = self.client.get('/card/choose/', HTTP_HOST='codex.localhost:8000')
+        self.assertEqual(plan_res.status_code, 200)
+        self.assertContains(plan_res, 'Codex Cards')
+
+    def test_customer_registration_and_tenant_isolation(self):
+        # Customer 1 signs up on codex.localhost
+        s1 = self.client.post('/signup/', {
+            'full_name': 'Cust One',
+            'email': 'cust1@example.com',
+            'username': 'custone',
+            'password': 'Password123!',
+            'confirm_password': 'Password123!',
+        }, HTTP_HOST='codex.localhost:8000')
+        self.assertEqual(s1.status_code, 302)
+        self.assertTrue(
+            ResellerCustomer.objects.filter(reseller=self.reseller_a, user__username='custone').exists()
+        )
+        self.client.get('/logout/', HTTP_HOST='codex.localhost:8000')
+
+        # Customer 1 CANNOT log in on techworld.localhost or main SmartB
+        bad_login = self.client.post('/login/', {
+            'login_identifier': 'custone',
+            'password': 'Password123!',
+        }, HTTP_HOST='techworld.localhost:8000')
+        self.assertEqual(bad_login.status_code, 200)
+        self.assertContains(bad_login, 'Invalid email/username or password')
+
+        # Reseller B's Customer Activity does NOT see Customer 1
+        self.client.post(reverse('reseller_login'), {
+            'email': 'b@techworld.in',
+            'password': 'Password123!',
+        })
+        cust_b = self.client.get(reverse('reseller_customers'))
+        self.assertEqual(cust_b.status_code, 200)
+        self.assertNotContains(cust_b, 'Cust One')
+
+        # Reseller A's Customer Activity DOES see Customer 1
+        self.client.get(reverse('reseller_logout'))
+        self.client.post(reverse('reseller_login'), {
+            'email': 'a@codex.in',
+            'password': 'Password123!',
+        })
+        cust_a = self.client.get(reverse('reseller_customers'))
+        self.assertEqual(cust_a.status_code, 200)
+        self.assertContains(cust_a, 'Cust One')

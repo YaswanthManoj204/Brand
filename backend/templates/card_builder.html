@@ -6,7 +6,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <title>Build your smart business card – Smartb</title>
+  <title>Build your smart business card – {{ site_brand_name }}</title>
+  {% if site_favicon_url %}<link rel="icon" href="{{ site_favicon_url }}">{% endif %}
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
@@ -3792,7 +3793,7 @@
 
   <div class="top">
     <nav class="nav" aria-label="Main">
-      <a href="{% url 'landing' %}" class="logo"><img src="{% static 'img/qkbiz-logo.png' %}" alt="Smartb" style="height:32px;width:auto;"></a>
+      <a href="{% url 'landing' %}" class="logo">{% include 'includes/brand_logo.html' with logo_height='32px' %}</a>
       <ul>
         <li><a href="{% url 'landing' %}">Home</a></li>
         <li><a href="{% url 'card_builder' %}" aria-current="page">Business Card</a></li>
@@ -6077,7 +6078,7 @@
 
   <footer>
     <div class="wrap">
-      <a href="{% url 'landing' %}" class="logo"><img src="{% static 'img/qkbiz-logo.png' %}" alt="Smartb" style="height:30px;width:auto;"></a>
+      <a href="{% url 'landing' %}" class="logo">{% include 'includes/brand_logo.html' with logo_height='30px' %}</a>
     </div>
   </footer>
 
@@ -10430,7 +10431,7 @@
             <span class="rzp-secured-badge">SECURE</span>
           </div>
           <div class="rzp-merchant-info">
-            <h3 class="rzp-merchant-name">Smartb Technologies</h3>
+            <h3 class="rzp-merchant-name">{{ site_brand_name }} Technologies</h3>
             <p class="rzp-product-desc" id="rzpProductDesc">Personal Pro Smart Business Card · Yearly Renewable</p>
           </div>
         </div>

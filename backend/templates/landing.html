@@ -5,7 +5,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Smartb – Business cards and websites on your own domain</title>
+  <title>{{ site_brand_name }} – Business cards and websites on your own domain</title>
+  {% if site_favicon_url %}
+    <link rel="icon" href="{{ site_favicon_url }}">
+  {% endif %}
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -18,12 +21,12 @@
       --mute: #9B9CA1;
       --line: #E1E1E3;
       --panel: #fff;
-      --blue: #15254E;
+      --blue: {{ site_secondary_color|default:'#15254E' }};
       --red: #E8667D;
       --yellow: #FFCE88;
       --mist: #F2F6FA;
       --purple: #7C7BE0;
-      --green: #119F7B;
+      --green: {{ site_primary_color|default:'#119F7B' }};
       --orange: #E99B63;
       --f: "Onest", "Segoe UI", system-ui, sans-serif;
     }
@@ -2106,11 +2109,21 @@
 </head>
 
 <body>
+  {% if is_reseller_preview %}
+  <div style="background:#0F172A;color:#fff;padding:10px 18px;font-size:13px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;position:sticky;top:0;z-index:9999;">
+    <span><i class="bi bi-eye-fill"></i> White-Label Preview · <strong>{{ site_brand_name }}</strong> ({{ active_reseller.get_publishing_status_display }})</span>
+    {% if is_superadmin_preview %}
+      <a href="{% url 'superadmin_publishing_requests' %}" style="color:#38BDF8;font-weight:700;">&larr; Back to Super Admin Requests</a>
+    {% else %}
+      <a href="{% url 'reseller_website' %}" style="color:#34D399;font-weight:700;">&larr; Back to Reseller Dashboard</a>
+    {% endif %}
+  </div>
+  {% endif %}
 
   <div class="top">
     <nav class="nav" aria-label="Main">
       <a href="{% url 'landing' %}" class="logo">
-        <img src="{% static 'img/qkbiz-logo.png' %}" alt="Smartb" style="height:36px;width:auto;">
+        {% include 'includes/brand_logo.html' with logo_height='36px' %}
       </a>
 
       <ul class="nav-links">
@@ -2204,7 +2217,7 @@
                     <!-- Name and title -->
                     <text x="68" y="32" fill="#16171A" font-size="12" font-weight="800" font-family="system-ui, sans-serif">Steph Kim</text>
                     <text x="68" y="44" fill="#6B7280" font-size="8" font-weight="500" font-family="system-ui, sans-serif">Founder &amp; CEO</text>
-                    <text x="68" y="53" fill="#9CA3AF" font-size="7" font-weight="500" font-family="system-ui, sans-serif">Smartb Global</text>
+                    <text x="68" y="53" fill="#9CA3AF" font-size="7" font-weight="500" font-family="system-ui, sans-serif">{{ site_brand_name }} Global</text>
                     <!-- Contact lines -->
                     <rect x="68" y="65" width="14" height="14" rx="7" fill="#DC2626"/>
                     <circle cx="75" cy="72" r="2.5" fill="#FFFFFF"/>
@@ -2226,7 +2239,9 @@
           </div>
         </li>
         <li><a href="{% url 'card_choose_plan' %}">Create Card</a></li>
+        {% if not active_reseller %}
         <li><a href="{% url 'become_reseller' %}">Become a Reseller</a></li>
+        {% endif %}
       </ul>
 
       <div class="nav-actions">
@@ -2275,12 +2290,14 @@
             <span>Create Card</span>
           </a>
         </li>
+        {% if not active_reseller %}
         <li>
           <a href="{% url 'become_reseller' %}" class="mobile-nav-link" onclick="closeMobileMenu()">
             <i class="bi bi-shop-window"></i>
             <span>Become a Reseller</span>
           </a>
         </li>
+        {% endif %}
         <li class="mobile-menu-divider"></li>
         {% if user.is_authenticated %}
         <li>
@@ -2350,7 +2367,7 @@
           <div class="phone-screen-body">
             <!-- Top Status Bar & Dynamic Island -->
             <div class="phone-top-island">
-              <span>Smartb</span>
+              <span>{{ site_brand_name }}</span>
               <div class="dynamic-island"></div>
               <div class="phone-status-icons">
                 <i class="bi bi-reception-4"></i>
@@ -2372,7 +2389,7 @@
               </div>
               <div class="toast-text">
                 <span class="toast-title">NFC Card Detected</span>
-                <span class="toast-desc">Opening Smartb Smart Pass...</span>
+                <span class="toast-desc">Opening {{ site_brand_name }} Smart Pass...</span>
               </div>
               <i class="bi bi-check-circle-fill toast-check"></i>
             </div>
@@ -2401,7 +2418,7 @@
           </div>
 
           <div>
-            <div class="tap-card-badge">Smartb Smart Pass</div>
+            <div class="tap-card-badge">{{ site_brand_name }} Smart Pass</div>
             <div class="tap-card-name">Alex Morgan</div>
           </div>
 
@@ -2418,7 +2435,7 @@
       <div class="hero-stats">
         <div class="stat-item">
           <div class="stat-number">10 K+</div>
-          <div class="stat-label">Smartb Users</div>
+          <div class="stat-label">{{ site_brand_name }} Users</div>
         </div>
         <div class="stat-divider"></div>
         <div class="stat-item">
@@ -2456,7 +2473,7 @@
                   <img src="{% static 'img/demo-avatar.jpg' %}" alt="Anita Raj">
                 </div>
                 <div class="ph-logo-badge">
-                  <img src="{% static 'img/qkbiz-logo.png' %}" alt="Smartb">
+                  {% include 'includes/brand_logo.html' with logo_height='20px' %}
                 </div>
               </div>
               <div class="ph-body">
@@ -2507,7 +2524,7 @@
               <div class="nfc-cardholder-title">Managing Director</div>
             </div>
             <div class="nfc-bottom-row">
-              <div>Smartb Smart Pass</div>
+              <div>{{ site_brand_name }} Smart Pass</div>
               <div class="nfc-pass-badge">✦ Direct NFC Tap</div>
               <div>NTAG216 · 888B</div>
             </div>
@@ -2571,8 +2588,8 @@
     </section>
 
     <footer>
-      <a href="{% url 'landing' %}" class="logo"><img src="{% static 'img/qkbiz-logo.png' %}" alt="Smartb" style="height:32px;width:auto;"></a>
-      <span>Powered by Medowa Global</span>
+      <a href="{% url 'landing' %}" class="logo">{% include 'includes/brand_logo.html' with logo_height='32px' %}</a>
+      <span>{{ site_footer_text }}{% if site_support_email %} · {{ site_support_email }}{% endif %}</span>
     </footer>
   </main>
 

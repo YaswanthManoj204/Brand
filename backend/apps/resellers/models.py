@@ -214,3 +214,27 @@ class ResellerNotification(models.Model):
 
     def __str__(self):
         return f"[{self.reseller.business_name}] {self.title}"
+
+
+class ResellerCustomer(models.Model):
+    """
+    Associates end-customers with a specific ResellerAccount for strict tenant isolation.
+    """
+    reseller = models.ForeignKey(
+        ResellerAccount,
+        on_delete=models.CASCADE,
+        related_name='customers',
+    )
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='reseller_memberships',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('reseller', 'user')
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.user.username} @ {self.reseller.business_name}"

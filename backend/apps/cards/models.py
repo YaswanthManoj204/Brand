@@ -6,6 +6,13 @@ from apps.domains.models import Domain
 
 
 class EnterpriseCompany(models.Model):
+    reseller = models.ForeignKey(
+        'resellers.ResellerAccount',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='enterprise_companies',
+    )
     name = models.CharField(max_length=200, unique=True)
     slug = models.SlugField(max_length=220, unique=True, blank=True)
     head_name = models.CharField(max_length=150, blank=True)
@@ -95,6 +102,13 @@ class BusinessCard(models.Model):
     card_id = models.CharField(max_length=64, unique=True, db_index=True, blank=True)
     slug = models.SlugField(max_length=120, unique=True, blank=True)
     user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='cards')
+    reseller = models.ForeignKey(
+        'resellers.ResellerAccount',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='cards',
+    )
     enterprise_company = models.ForeignKey(EnterpriseCompany, on_delete=models.SET_NULL, null=True, blank=True, related_name='cards')
     domain = models.ForeignKey(Domain, on_delete=models.SET_NULL, null=True, blank=True, related_name='cards')
 
@@ -190,6 +204,13 @@ class UserPlan(models.Model):
     ]
 
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='card_plan')
+    reseller = models.ForeignKey(
+        'resellers.ResellerAccount',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='customer_plans',
+    )
     enterprise_parent = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='enterprise_employees')
     plan_type = models.CharField(max_length=20, choices=PLAN_TYPES, default='personal')
     is_ceo = models.BooleanField(default=False)

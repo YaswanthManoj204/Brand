@@ -75,6 +75,34 @@ def get_extra_card_price():
 EXTRA_CARD_PRICE_INR = 749
 
 
+def _get_request_reseller(request):
+    return getattr(request, 'reseller', None) if request is not None else None
+
+
+def _ensure_reseller_customer(request, user):
+    reseller = _get_request_reseller(request)
+    if reseller and user and user.is_authenticated:
+        from apps.resellers.models import ResellerCustomer
+        ResellerCustomer.objects.get_or_create(reseller=reseller, user=user)
+    return reseller
+
+
+def _user_matches_reseller_tenant(request, user):
+    from apps.resellers.models import ResellerCustomer
+    if user.is_superuser or user.is_staff:
+        return True
+    reseller = _get_request_reseller(request)
+    if reseller:
+        return (
+            ResellerCustomer.objects.filter(reseller=reseller, user=user).exists()
+            or UserPlan.objects.filter(user=user, reseller=reseller).exists()
+        )
+    # Main SmartB site: block users who only belong to a white-label reseller
+    if ResellerCustomer.objects.filter(user=user).exists():
+        return False
+    return True
+
+
 def _get_enterprise_quota(user):
     if not user or not user.is_authenticated:
         return {
@@ -679,6 +707,9 @@ def enterprise_checkout(request):
         bundle_info = selected
         final_payable = int(selected_gst['total_amount']) if selected_gst['total_amount'] == selected_gst['total_amount'].to_integral_value() else float(selected_gst['total_amount'])
         plan, _ = UserPlan.objects.get_or_create(user=request.user)
+        req_reseller = _get_request_reseller(request)
+        if req_reseller and not plan.reseller_id:
+            plan.reseller = req_reseller
         existing_cards = BusinessCard.objects.filter(user=request.user).count()
         if plan.plan_type == 'enterprise':
             plan.card_limit += bundle_info['cards']
@@ -700,6 +731,7 @@ def enterprise_checkout(request):
         company, _ = EnterpriseCompany.objects.get_or_create(
             name=comp_name,
             defaults={
+                'reseller': req_reseller,
                 'head_name': plan.company_head_name or request.user.get_full_name() or request.user.username,
                 'email': plan.company_email or request.user.email,
                 'phone': plan.company_phone,
@@ -710,6 +742,8 @@ def enterprise_checkout(request):
                 'expires_at': plan.expires_at,
             }
         )
+        if req_reseller and not company.reseller_id:
+            company.reseller = req_reseller
         company.plan_tier = f"{bundle_info['title']} (Yearly)"
         company.card_quota = plan.card_limit
         company.total_paid = plan.total_paid
@@ -848,6 +882,8 @@ def enterprise_add_user(request):
         existing_user.save()
 
         existing_plan.enterprise_parent = request.user
+        if _get_request_reseller(request) and not existing_plan.reseller_id:
+            existing_plan.reseller = _get_request_reseller(request)
         existing_plan.plan_type = 'enterprise'
         existing_plan.company_name = quota.get('company_name') or ''
         existing_plan.employee_role = employee_role
@@ -874,6 +910,7 @@ def enterprise_add_user(request):
         )
         UserPlan.objects.create(
             user=employee_user,
+            reseller=_get_request_reseller(request),
             enterprise_parent=request.user,
             plan_type='enterprise',
             company_name=quota.get('company_name') or '',
@@ -882,6 +919,8 @@ def enterprise_add_user(request):
             card_limit=1,
             nfc_card_limit=1 if quota.get('has_nfc') else 0,
         )
+
+    _ensure_reseller_customer(request, employee_user)
 
     # Build direct shareable login URL that redirects directly to card builder
     builder_path = reverse('card_builder')
@@ -1775,6 +1814,9 @@ def card_builder(request, card_id=None):
                         layout_config['nfc_card']['published_at'] = timezone.now().strftime('%d %b %Y, %I:%M %p')
                 try:
                     user_plan, _ = UserPlan.objects.get_or_create(user=request.user)
+                    req_reseller = _get_request_reseller(request)
+                    if req_reseller and not user_plan.reseller_id:
+                        user_plan.reseller = req_reseller
                     if user_plan.plan_type != 'enterprise':
                         user_plan.plan_type = 'personal'
                         user_plan.total_paid = paid_amount
@@ -1880,6 +1922,7 @@ def card_builder(request, card_id=None):
         else:
             card = BusinessCard(
                 user=request.user if request.user.is_authenticated else None,
+                reseller=_get_request_reseller(request),
                 enterprise_company=company_obj if quota['is_enterprise'] else None,
                 domain=None,
                 business_name=business_name,
@@ -2763,9 +2806,11 @@ def signup_view(request):
                 first_name=first_name,
                 last_name=last_name
             )
+            reseller = _ensure_reseller_customer(request, user)
             login(request, user)
             display_name = full_name or user.username
-            messages.success(request, f'Welcome to Smartb, {display_name}! Your account has been created successfully.')
+            brand_label = reseller.effective_brand_name if reseller else 'Smartb'
+            messages.success(request, f'Welcome to {brand_label}, {display_name}! Your account has been created successfully.')
             return redirect(next_url)
         except Exception as e:
             messages.error(request, f'Error creating account: {e}')
@@ -2814,6 +2859,10 @@ def login_view(request):
         if user is not None:
             if not user.is_active:
                 messages.error(request, 'This account is currently inactive.')
+                return render(request, 'login.html', {'login_identifier': login_identifier, 'next': next_url})
+
+            if not _user_matches_reseller_tenant(request, user):
+                messages.error(request, 'Invalid email/username or password. Please verify your credentials.')
                 return render(request, 'login.html', {'login_identifier': login_identifier, 'next': next_url})
 
             login(request, user)

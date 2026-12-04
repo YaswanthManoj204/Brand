@@ -13,11 +13,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.text import slugify
 from django.views.decorators.http import require_POST
-from apps.cards.models import BusinessCard
+from apps.cards.models import BusinessCard, EnterpriseCompany, UserPlan
 from apps.domains.middleware import RESERVED_SUBDOMAINS
 from apps.domains.models import Domain
 from apps.frontend.views import dashboard_auth_required
-from .models import ResellerAccount, ResellerNotification, WebsitePublishingRequest
+from .models import ResellerAccount, ResellerCustomer, ResellerNotification, WebsitePublishingRequest
 
 
 HEX_COLOR_RE = re.compile(r'^#[0-9A-Fa-f]{6}$')
@@ -230,9 +230,17 @@ def reseller_logout(request):
 def reseller_overview(request):
     reseller = request.reseller_account
     ctx = _base_reseller_context(reseller, active_nav='overview')
+    personal_cards_count = BusinessCard.objects.filter(
+        reseller=reseller,
+        enterprise_company__isnull=True,
+    ).count()
+    enterprise_slots_count = sum(
+        c.card_quota for c in EnterpriseCompany.objects.filter(reseller=reseller)
+    )
     ctx.update({
-        'personal_cards_count': 0,
-        'enterprise_slots_count': 0,
+        'personal_cards_count': personal_cards_count,
+        'enterprise_slots_count': enterprise_slots_count,
+        'customers_count': ResellerCustomer.objects.filter(reseller=reseller).count(),
         'recent_transactions': [],
     })
     return render(request, 'resellers/overview.html', ctx)
@@ -291,11 +299,10 @@ def reseller_branding(request):
 
 @reseller_required
 def reseller_preview(request):
-    reseller = request.reseller_account
-    return render(request, 'resellers/website_preview.html', {
-        'preview_reseller': reseller,
-        'is_superadmin_preview': False,
-    })
+    from apps.frontend import views as frontend_views
+    request.preview_reseller = request.reseller_account
+    request.is_superadmin_preview = False
+    return frontend_views.landing(request)
 
 
 @reseller_required
@@ -475,7 +482,15 @@ def reseller_transactions(request):
 @reseller_required
 def reseller_customers(request):
     reseller = request.reseller_account
+    customers = ResellerCustomer.objects.select_related('user').filter(reseller=reseller)
+    cards = BusinessCard.objects.select_related('user', 'enterprise_company').filter(reseller=reseller).order_by('-created_at')
+    companies = EnterpriseCompany.objects.filter(reseller=reseller).order_by('-created_at')
     ctx = _base_reseller_context(reseller, active_nav='customers')
+    ctx.update({
+        'customers': customers,
+        'cards': cards,
+        'companies': companies,
+    })
     return render(request, 'resellers/customers.html', ctx)
 
 
@@ -550,11 +565,11 @@ def superadmin_publishing_requests(request):
 
 @dashboard_auth_required
 def superadmin_reseller_preview(request, reseller_id):
+    from apps.frontend import views as frontend_views
     reseller = get_object_or_404(ResellerAccount, pk=reseller_id)
-    return render(request, 'resellers/website_preview.html', {
-        'preview_reseller': reseller,
-        'is_superadmin_preview': True,
-    })
+    request.preview_reseller = reseller
+    request.is_superadmin_preview = True
+    return frontend_views.landing(request)
 
 
 @dashboard_auth_required

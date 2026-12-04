@@ -1,0 +1,10 @@
+{% load static %}
+{% if active_reseller %}
+  {% if site_logo_url %}
+    <img src="{{ site_logo_url }}" alt="{{ site_brand_name }}" style="height:{{ logo_height|default:'34px' }};width:auto;max-width:180px;object-fit:contain;">
+  {% else %}
+    <span style="font-weight:800;font-size:20px;letter-spacing:-0.02em;color:{{ site_secondary_color|default:'#15254E' }};">{{ site_brand_name }}</span>
+  {% endif %}
+{% else %}
+  <img src="{% static 'img/qkbiz-logo.png' %}" alt="Smartb" style="height:{{ logo_height|default:'34px' }};width:auto;">
+{% endif %}
