@@ -1,0 +1,14 @@
+{% extends 'resellers/base_reseller.html' %}
+
+{% block title %}Wallet{% endblock %}
+{% block header_title %}Prepaid Reseller Wallet{% endblock %}
+
+{% block content %}
+<div class="card border-0 shadow-sm rounded-4 p-4">
+  <div class="text-muted small fw-semibold mb-1">Current Wallet Balance</div>
+  <div class="fs-3 fw-bold text-success mb-2">₹{{ reseller.wallet_balance }}</div>
+  <p class="text-muted small mb-0">
+    Razorpay wallet recharge and global deduction tracking will be enabled in Phase 5.
+  </p>
+</div>
+{% endblock %}

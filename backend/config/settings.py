@@ -140,6 +140,7 @@ INSTALLED_APPS = [
     'apps.websites',
     'apps.api',
     'apps.frontend',
+    'apps.resellers',
 ]
 
 MIDDLEWARE = [
@@ -325,6 +326,7 @@ else:
 # Session & Cookie Configuration
 SESSION_COOKIE_NAME = 'sessionid'
 ADMIN_SESSION_COOKIE_NAME = 'admin_sessionid'
+RESELLER_SESSION_COOKIE_NAME = 'reseller_sessionid'
 
 # Allow iframe embedding for same-origin builder/template previews
 X_FRAME_OPTIONS = 'SAMEORIGIN'

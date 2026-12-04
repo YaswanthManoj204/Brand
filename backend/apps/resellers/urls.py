@@ -1,0 +1,22 @@
+from django.urls import path
+from . import views
+
+urlpatterns = [
+    path('become-a-reseller/', views.become_reseller, name='become_reseller'),
+    path('reseller/signup/', views.reseller_signup, name='reseller_signup'),
+    path('reseller/login/', views.reseller_login, name='reseller_login'),
+    path('reseller/logout/', views.reseller_logout, name='reseller_logout'),
+    path('reseller/', views.reseller_overview, name='reseller_overview'),
+    path('reseller/branding/', views.reseller_branding, name='reseller_branding'),
+    path('reseller/website/', views.reseller_website, name='reseller_website'),
+    path('reseller/domains/', views.reseller_domains, name='reseller_domains'),
+    path('reseller/wallet/', views.reseller_wallet, name='reseller_wallet'),
+    path('reseller/transactions/', views.reseller_transactions, name='reseller_transactions'),
+    path('reseller/customers/', views.reseller_customers, name='reseller_customers'),
+    path('reseller/settings/', views.reseller_settings, name='reseller_settings'),
+    path(
+        'reseller/notifications/mark-read/',
+        views.reseller_notifications_mark_read,
+        name='reseller_notifications_mark_read',
+    ),
+]

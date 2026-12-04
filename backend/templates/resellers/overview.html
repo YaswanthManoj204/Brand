@@ -1,0 +1,119 @@
+{% extends 'resellers/base_reseller.html' %}
+
+{% block title %}Overview{% endblock %}
+{% block header_title %}Reseller Overview{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-md-6 col-xl-3">
+    <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+      <div class="text-muted small fw-semibold mb-1">Website Publishing Status</div>
+      <div class="fs-5 fw-bold text-dark">{{ reseller.get_publishing_status_display }}</div>
+      <div class="small text-muted mt-2">
+        {% if reseller.primary_website_url %}
+          URL: <span class="text-primary fw-semibold">{{ reseller.primary_website_url }}</span>
+        {% else %}
+          Subdomain not configured yet
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6 col-xl-3">
+    <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+      <div class="text-muted small fw-semibold mb-1">Wallet Balance</div>
+      <div class="fs-4 fw-bold text-success">₹{{ reseller.wallet_balance }}</div>
+      <div class="small text-muted mt-2">Prepaid SmartB balance</div>
+    </div>
+  </div>
+  <div class="col-md-6 col-xl-3">
+    <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+      <div class="text-muted small fw-semibold mb-1">Personal Card Activity</div>
+      <div class="fs-4 fw-bold text-dark">{{ personal_cards_count }}</div>
+      <div class="small text-muted mt-2">Published personal cards</div>
+    </div>
+  </div>
+  <div class="col-md-6 col-xl-3">
+    <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+      <div class="text-muted small fw-semibold mb-1">Enterprise Employee Slots</div>
+      <div class="fs-4 fw-bold text-dark">{{ enterprise_slots_count }}</div>
+      <div class="small text-muted mt-2">Active corporate slots</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm rounded-4 p-4 mb-3">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">Website &amp; Domain Connection</h6>
+        <span class="badge bg-light text-dark border">{{ reseller.get_domain_status_display }}</span>
+      </div>
+      <div class="p-3 bg-light rounded-3 mb-3">
+        <div class="small text-muted">Website URL</div>
+        <div class="fw-bold text-dark">
+          {% if reseller.primary_website_url %}
+            {{ reseller.primary_website_url }}
+          {% else %}
+            Not published yet — configure branding &amp; subdomain in My Website.
+          {% endif %}
+        </div>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <a href="{% url 'reseller_branding' %}" class="btn btn-outline-primary btn-sm rounded-pill px-3">Customize Branding</a>
+        <a href="{% url 'reseller_website' %}" class="btn btn-primary btn-sm rounded-pill px-3" style="background:#10B981;border-color:#10B981;">Manage Website</a>
+        <a href="{% url 'reseller_domains' %}" class="btn btn-outline-secondary btn-sm rounded-pill px-3">Domain Settings</a>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">Recent Transactions</h6>
+        <a href="{% url 'reseller_transactions' %}" class="small fw-bold text-decoration-none">View All</a>
+      </div>
+      {% if recent_transactions %}
+        <div class="table-responsive">
+          <table class="table table-sm mb-0">
+            <thead>
+              <tr><th>Date</th><th>Type</th><th>Amount</th></tr>
+            </thead>
+            <tbody>
+              {% for tx in recent_transactions %}
+                <tr><td>{{ tx.created_at }}</td><td>{{ tx.tx_type }}</td><td>₹{{ tx.amount }}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">No wallet transactions recorded yet.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm rounded-4 p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">Notifications</h6>
+        {% if unread_notifications_count %}
+        <form method="post" action="{% url 'reseller_notifications_mark_read' %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-link btn-sm p-0 text-decoration-none">Mark all read</button>
+        </form>
+        {% endif %}
+      </div>
+      {% if recent_notifications %}
+        <div class="d-flex flex-column gap-2">
+          {% for n in recent_notifications %}
+            <div class="p-3 rounded-3 border {% if not n.is_read %}bg-light border-success{% endif %}">
+              <div class="fw-bold small">{{ n.title }}</div>
+              <div class="text-muted small mt-1">{{ n.message }}</div>
+              <div class="text-muted" style="font-size:11px;margin-top:4px;">{{ n.created_at|date:"d M Y, H:i" }}</div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">No notifications yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

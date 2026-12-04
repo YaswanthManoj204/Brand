@@ -10,6 +10,7 @@ urlpatterns = [
     re_path(r'^admin/?$', frontend_views.admin_gateway, name='admin_gateway'),
     path('django-admin/', admin.site.urls),
     path('api/v1/', include('apps.api.urls')),
+    path('', include('apps.resellers.urls')),
     path('', include('apps.frontend.urls')),
 ]
 

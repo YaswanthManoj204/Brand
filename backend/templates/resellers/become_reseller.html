@@ -1,0 +1,296 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Become a White-Label Reseller — Smartb</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <style>
+    :root {
+      --bg: #F8FAFC;
+      --ink: #0F172A;
+      --navy: #15254E;
+      --primary: #1EAA8A;
+      --primary-dark: #168F74;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --white: #FFFFFF;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { background: var(--bg); color: var(--ink); line-height: 1.6; }
+    a { text-decoration: none; color: inherit; }
+    .container { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+
+    /* Top Navbar */
+    .navbar {
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 72px;
+      gap: 16px;
+    }
+    .nav-links { display: flex; align-items: center; gap: 24px; font-weight: 600; font-size: 14px; color: var(--navy); }
+    .nav-links a:hover { color: var(--primary); }
+    .nav-cta { display: flex; align-items: center; gap: 10px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 10px 20px; border-radius: 999px; font-weight: 700; font-size: 14px;
+      transition: all 0.2s ease; cursor: pointer; border: 1.5px solid transparent;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-navy { background: var(--navy); color: #fff; }
+    .btn-navy:hover { background: #0d1938; }
+    .btn-outline { background: #fff; color: var(--navy); border-color: var(--border); }
+    .btn-outline:hover { border-color: var(--navy); }
+
+    /* Hero */
+    .hero {
+      padding: 72px 0 56px;
+      background: radial-gradient(circle at top right, rgba(30,170,138,0.14), transparent 55%), #FFFFFF;
+      border-bottom: 1px solid var(--border);
+    }
+    .hero-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 40px; align-items: center; }
+    .kicker {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: #ECFDF5; color: var(--primary-dark); border: 1px solid #A7F3D0;
+      padding: 6px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 700; margin-bottom: 18px;
+    }
+    .hero h1 { font-size: clamp(32px, 4.2vw, 50px); line-height: 1.12; font-weight: 800; color: var(--navy); margin-bottom: 18px; }
+    .hero h1 span { color: var(--primary); }
+    .hero p { font-size: 17px; color: var(--muted); margin-bottom: 28px; max-width: 600px; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    .hero-card {
+      background: var(--navy); color: #fff; border-radius: 24px; padding: 28px;
+      box-shadow: 0 24px 48px rgba(15, 23, 42, 0.16);
+    }
+    .hero-card-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 14px; border-radius: 12px; background: rgba(255,255,255,0.08);
+      margin-bottom: 10px; font-size: 13.5px;
+    }
+    .badge-live { background: #10B981; color: #fff; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+
+    /* Sections */
+    .section { padding: 64px 0; }
+    .section-head { text-align: center; max-width: 720px; margin: 0 auto 42px; }
+    .section-head h2 { font-size: clamp(26px, 3vw, 36px); font-weight: 800; color: var(--navy); margin-bottom: 10px; }
+    .section-head p { color: var(--muted); font-size: 15.5px; }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+    .card-box {
+      background: #fff; border: 1px solid var(--border); border-radius: 18px; padding: 24px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card-box:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(15,23,42,0.06); }
+    .icon-box {
+      width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+      background: #ECFDF5; color: var(--primary-dark); font-size: 20px; margin-bottom: 14px;
+    }
+    .card-box h3 { font-size: 17px; font-weight: 700; color: var(--navy); margin-bottom: 8px; }
+    .card-box p { font-size: 14px; color: var(--muted); }
+
+    .step-num {
+      display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+      background: var(--primary); color: #fff; font-weight: 800; font-size: 13px; margin-bottom: 12px;
+    }
+
+    .cta-band {
+      background: linear-gradient(135deg, #15254E 0%, #0F172A 100%);
+      color: #fff; border-radius: 24px; padding: 48px 32px; text-align: center;
+    }
+    .cta-band h2 { font-size: clamp(24px, 3vw, 34px); font-weight: 800; margin-bottom: 12px; }
+    .cta-band p { color: rgba(255,255,255,0.8); max-width: 600px; margin: 0 auto 26px; }
+
+    footer {
+      border-top: 1px solid var(--border); background: #fff; padding: 28px 0;
+      margin-top: 40px;
+    }
+    .footer-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; color: var(--muted); font-size: 13.5px; }
+
+    @media (max-width: 960px) {
+      .hero-grid { grid-template-columns: 1fr; }
+      .grid-3 { grid-template-columns: 1fr 1fr; }
+      .grid-4 { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 640px) {
+      .nav-links { display: none; }
+      .grid-3, .grid-4 { grid-template-columns: 1fr; }
+      .btn { padding: 9px 16px; font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="container nav-inner">
+      <a href="{% url 'landing' %}">
+        <img src="{% static 'img/qkbiz-logo.png' %}" alt="Smartb" style="height:34px;width:auto;">
+      </a>
+      <div class="nav-links">
+        <a href="{% url 'landing' %}">Home</a>
+        <a href="#features">Features</a>
+        <a href="#workflow">How It Works</a>
+      </div>
+      <div class="nav-cta">
+        {% if existing_reseller %}
+          <a href="{% url 'reseller_overview' %}" class="btn btn-primary">
+            <i class="bi bi-speedometer2"></i> Reseller Dashboard
+          </a>
+        {% else %}
+          <a href="{% url 'reseller_login' %}" class="btn btn-outline">Reseller Login</a>
+          <a href="{% url 'reseller_signup' %}" class="btn btn-primary">Become a Reseller</a>
+        {% endif %}
+      </div>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <span class="kicker"><i class="bi bi-stars"></i> SmartB White-Label Reseller Program</span>
+        <h1>Launch Your Own <span>Digital Business Card</span> Brand</h1>
+        <p>
+          Build and run your own white-label digital business card platform powered by SmartB.
+          Customize your logo, colours, and domain — and sell Personal &amp; Enterprise smart business cards to your own customers.
+        </p>
+        <div class="hero-actions">
+          <a href="{% url 'reseller_signup' %}" class="btn btn-primary">
+            <i class="bi bi-rocket-takeoff"></i> Become a Reseller
+          </a>
+          <a href="{% url 'reseller_login' %}" class="btn btn-navy">
+            <i class="bi bi-box-arrow-in-right"></i> Reseller Login
+          </a>
+        </div>
+      </div>
+
+      <div class="hero-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+          <strong style="font-size:16px;">Your Branded Platform</strong>
+          <span class="badge-live">White-Label</span>
+        </div>
+        <div class="hero-card-row">
+          <span><i class="bi bi-globe2"></i> Instant Subdomain</span>
+          <strong>yourbrand.smartb.com</strong>
+        </div>
+        <div class="hero-card-row">
+          <span><i class="bi bi-link-45deg"></i> Custom Domain</span>
+          <strong>cards.yourbrand.in</strong>
+        </div>
+        <div class="hero-card-row">
+          <span><i class="bi bi-person-vcard"></i> Personal &amp; Enterprise Cards</span>
+          <strong>Included</strong>
+        </div>
+        <div class="hero-card-row" style="margin-bottom:0;">
+          <span><i class="bi bi-wallet2"></i> Prepaid Razorpay Wallet</span>
+          <strong>Full Control</strong>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="features">
+    <div class="container">
+      <div class="section-head">
+        <h2>Everything You Need to Run Your Reseller Business</h2>
+        <p>SmartB handles the technology, hosting, QR/NFC engine, and card builder while your customers experience your own brand.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card-box">
+          <div class="icon-box"><i class="bi bi-palette"></i></div>
+          <h3>White-Label Website Branding</h3>
+          <p>Upload your own logo, favicon, brand name, primary &amp; secondary colours, support details, and footer text.</p>
+        </div>
+        <div class="card-box">
+          <div class="icon-box"><i class="bi bi-globe"></i></div>
+          <h3>Subdomain &amp; Custom Domain</h3>
+          <p>Receive your unique SmartB subdomain (e.g., <code>codex.smartb.com</code>) and optionally connect your own custom domain.</p>
+        </div>
+        <div class="card-box">
+          <div class="icon-box"><i class="bi bi-person-badge"></i></div>
+          <h3>Personal Digital Business Cards</h3>
+          <p>Offer individuals interactive digital cards with templates, live previews, QR codes, leads, and NFC support.</p>
+        </div>
+        <div class="card-box">
+          <div class="icon-box"><i class="bi bi-buildings"></i></div>
+          <h3>Enterprise Team Cards</h3>
+          <p>Serve companies with multi-employee card slots, corporate team management, and enterprise card publishing.</p>
+        </div>
+        <div class="card-box">
+          <div class="icon-box"><i class="bi bi-speedometer2"></i></div>
+          <h3>Dedicated Reseller Dashboard</h3>
+          <p>Manage website branding, domain verification, customer activity, publishing status, and notifications in one place.</p>
+        </div>
+        <div class="card-box">
+          <div class="icon-box"><i class="bi bi-wallet2"></i></div>
+          <h3>Prepaid Wallet &amp; Transactions</h3>
+          <p>Recharge securely via Razorpay, monitor every card/slot deduction in real time, and track full transaction history.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="workflow" style="background:#FFFFFF;border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
+    <div class="container">
+      <div class="section-head">
+        <h2>Website Publishing &amp; Launch Workflow</h2>
+        <p>Every reseller website goes through a quick quality review by SmartB Super Admin before going live.</p>
+      </div>
+      <div class="grid-4">
+        <div class="card-box">
+          <span class="step-num">1</span>
+          <h3>Register Account</h3>
+          <p>Create your separate reseller account with your business details and access your Reseller Dashboard.</p>
+        </div>
+        <div class="card-box">
+          <span class="step-num">2</span>
+          <h3>Customize &amp; Preview</h3>
+          <p>Configure your brand logo, colours, support contact, and choose your unique SmartB subdomain.</p>
+        </div>
+        <div class="card-box">
+          <span class="step-num">3</span>
+          <h3>Publish &amp; Approval</h3>
+          <p>Click Publish Website to submit for Super Admin review. Once approved and activated, your site goes Live.</p>
+        </div>
+        <div class="card-box">
+          <span class="step-num">4</span>
+          <h3>Recharge &amp; Grow</h3>
+          <p>Keep your prepaid wallet funded via Razorpay and onboard Personal and Enterprise card customers.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="cta-band">
+        <h2>Ready to Start Your White-Label Card Platform?</h2>
+        <p>Join SmartB as a reseller partner today and launch your branded digital business card website.</p>
+        <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">
+          <a href="{% url 'reseller_signup' %}" class="btn btn-primary">Become a Reseller</a>
+          <a href="{% url 'reseller_login' %}" class="btn btn-outline">Reseller Login</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container footer-inner">
+      <a href="{% url 'landing' %}"><img src="{% static 'img/qkbiz-logo.png' %}" alt="Smartb" style="height:28px;width:auto;"></a>
+      <span>Powered by Medowa Global</span>
+    </div>
+  </footer>
+</body>
+</html>

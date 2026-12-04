@@ -1,0 +1,60 @@
+{% extends 'resellers/base_reseller.html' %}
+
+{% block title %}Account Settings{% endblock %}
+{% block header_title %}Account Settings{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm rounded-4 p-4">
+      <h6 class="fw-bold mb-3">Reseller Profile</h6>
+      <form method="post" action="{% url 'reseller_settings' %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="update_profile">
+        <div class="mb-3">
+          <label class="form-label small fw-bold">Full Name</label>
+          <input type="text" name="full_name" class="form-control" value="{{ reseller.full_name }}" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-bold">Business / Organization Name</label>
+          <input type="text" name="business_name" class="form-control" value="{{ reseller.business_name }}" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-bold">Email Address</label>
+          <input type="email" class="form-control" value="{{ reseller.email }}" disabled>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-bold">Phone Number</label>
+          <input type="text" name="phone" class="form-control" value="{{ reseller.phone }}" required>
+        </div>
+        <button type="submit" class="btn btn-primary rounded-pill px-4" style="background:#10B981;border-color:#10B981;">
+          Save Profile
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm rounded-4 p-4">
+      <h6 class="fw-bold mb-3">Change Password</h6>
+      <form method="post" action="{% url 'reseller_settings' %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="change_password">
+        <div class="mb-3">
+          <label class="form-label small fw-bold">Current Password</label>
+          <input type="password" name="current_password" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-bold">New Password (min 8 chars)</label>
+          <input type="password" name="new_password" class="form-control" required minlength="8">
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-bold">Confirm New Password</label>
+          <input type="password" name="confirm_password" class="form-control" required minlength="8">
+        </div>
+        <button type="submit" class="btn btn-dark rounded-pill px-4">Update Password</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

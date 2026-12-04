@@ -30,6 +30,10 @@ class DualSessionMiddleware(SessionMiddleware):
         '/enterprise-admin',
     )
 
+    RESELLER_PATH_PREFIXES = (
+        '/reseller',
+    )
+
     def __init__(self, get_response):
         super().__init__(get_response)
         engine = importlib.import_module(settings.SESSION_ENGINE)
@@ -42,11 +46,26 @@ class DualSessionMiddleware(SessionMiddleware):
                 return True
         return False
 
+    def is_reseller_request(self, request):
+        path = request.path_info or request.path or ''
+        for prefix in self.RESELLER_PATH_PREFIXES:
+            if path == prefix or path.startswith(f"{prefix}/"):
+                return True
+        return False
+
     def process_request(self, request):
         admin_cookie_name = getattr(settings, 'ADMIN_SESSION_COOKIE_NAME', 'admin_sessionid')
+        reseller_cookie_name = getattr(settings, 'RESELLER_SESSION_COOKIE_NAME', 'reseller_sessionid')
         user_cookie_name = settings.SESSION_COOKIE_NAME
 
-        if self.is_admin_request(request):
+        if self.is_reseller_request(request):
+            cookie_name = reseller_cookie_name
+            session_key = request.COOKIES.get(reseller_cookie_name)
+            request._session_cookie_name = cookie_name
+            request._is_admin_session = False
+            request._is_reseller_session = True
+            request.session = self.SessionStore(session_key)
+        elif self.is_admin_request(request):
             # Admin request:
             # 1. If admin_sessionid is present in request cookies, always use it.
             if admin_cookie_name in request.COOKIES:
