@@ -8,6 +8,7 @@ urlpatterns = [
     path('reseller/logout/', views.reseller_logout, name='reseller_logout'),
     path('reseller/', views.reseller_overview, name='reseller_overview'),
     path('reseller/branding/', views.reseller_branding, name='reseller_branding'),
+    path('reseller/preview/', views.reseller_preview, name='reseller_preview'),
     path('reseller/website/', views.reseller_website, name='reseller_website'),
     path('reseller/domains/', views.reseller_domains, name='reseller_domains'),
     path('reseller/wallet/', views.reseller_wallet, name='reseller_wallet'),
@@ -18,5 +19,21 @@ urlpatterns = [
         'reseller/notifications/mark-read/',
         views.reseller_notifications_mark_read,
         name='reseller_notifications_mark_read',
+    ),
+    # Super Admin Website Publishing Requests (Phase 3)
+    path(
+        'enterprise-admin/resellers/publishing-requests/',
+        views.superadmin_publishing_requests,
+        name='superadmin_publishing_requests',
+    ),
+    path(
+        'enterprise-admin/resellers/publishing-requests/<int:req_id>/action/',
+        views.superadmin_publishing_request_action,
+        name='superadmin_publishing_request_action',
+    ),
+    path(
+        'enterprise-admin/resellers/preview/<int:reseller_id>/',
+        views.superadmin_reseller_preview,
+        name='superadmin_reseller_preview',
     ),
 ]

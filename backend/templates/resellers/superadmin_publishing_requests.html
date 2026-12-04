@@ -1,0 +1,129 @@
+{% extends 'enterprise_admin/base_enterprise_admin.html' %}
+
+{% block title %}Website Publishing Requests{% endblock %}
+
+{% block enterprise_content %}
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm rounded-4 p-3">
+      <div class="text-muted small fw-semibold">Pending / Under Review</div>
+      <div class="fs-3 fw-bold text-warning">{{ pending_count }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm rounded-4 p-3">
+      <div class="text-muted small fw-semibold">Live Reseller Websites</div>
+      <div class="fs-3 fw-bold text-success">{{ live_count }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card border-0 shadow-sm rounded-4 p-3">
+      <div class="text-muted small fw-semibold">Rejected Requests</div>
+      <div class="fs-3 fw-bold text-danger">{{ rejected_count }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 p-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h6 class="fw-bold mb-0">Publishing Requests Queue</h6>
+    <div class="d-flex gap-1 flex-wrap">
+      <a href="?status=all" class="btn btn-sm {% if status_filter == 'all' %}btn-dark{% else %}btn-outline-secondary{% endif %} rounded-pill">All</a>
+      <a href="?status=pending_approval" class="btn btn-sm {% if status_filter == 'pending_approval' %}btn-warning{% else %}btn-outline-secondary{% endif %} rounded-pill">Pending</a>
+      <a href="?status=under_review" class="btn btn-sm {% if status_filter == 'under_review' %}btn-info text-white{% else %}btn-outline-secondary{% endif %} rounded-pill">Under Review</a>
+      <a href="?status=live" class="btn btn-sm {% if status_filter == 'live' %}btn-success{% else %}btn-outline-secondary{% endif %} rounded-pill">Live</a>
+      <a href="?status=rejected" class="btn btn-sm {% if status_filter == 'rejected' %}btn-danger{% else %}btn-outline-secondary{% endif %} rounded-pill">Rejected</a>
+    </div>
+  </div>
+
+  {% if requests_list %}
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr>
+          <th>Reseller</th>
+          <th>Subdomain</th>
+          <th>Branding</th>
+          <th>Submitted</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for req in requests_list %}
+        <tr>
+          <td>
+            <div class="fw-bold">{{ req.reseller.business_name }}</div>
+            <div class="small text-muted">{{ req.reseller.full_name }} · ID #{{ req.reseller.id }}</div>
+            <div class="small text-muted">{{ req.reseller.email }}</div>
+          </td>
+          <td>
+            <code>{{ req.requested_subdomain }}</code>
+            <div class="mt-1">
+              <a href="{% url 'superadmin_reseller_preview' req.reseller.id %}" target="_blank" class="small fw-semibold text-decoration-none">
+                <i class="bi bi-eye"></i> Preview Website
+              </a>
+            </div>
+          </td>
+          <td class="small">
+            <div><strong>{{ req.reseller.effective_brand_name }}</strong></div>
+            <div class="text-muted">{{ req.reseller.support_email }}</div>
+          </td>
+          <td class="small text-muted">{{ req.submitted_at|date:"d M Y, H:i" }}</td>
+          <td>
+            <span class="badge bg-light text-dark border">{{ req.get_status_display }}</span>
+            {% if req.reseller.is_suspended %}
+              <span class="badge bg-dark">Suspended</span>
+            {% endif %}
+            {% if req.rejection_reason %}
+              <div class="small text-danger mt-1">{{ req.rejection_reason }}</div>
+            {% endif %}
+          </td>
+          <td>
+            <div class="d-flex flex-column gap-2" style="min-width:210px;">
+              {% if req.status in 'pending_approval,under_review' %}
+              <div class="d-flex gap-1 flex-wrap">
+                {% if req.status == 'pending_approval' %}
+                <form method="post" action="{% url 'superadmin_publishing_request_action' req.id %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="under_review">
+                  <button type="submit" class="btn btn-outline-info btn-sm rounded-pill">Under Review</button>
+                </form>
+                {% endif %}
+                <form method="post" action="{% url 'superadmin_publishing_request_action' req.id %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="approve">
+                  <button type="submit" class="btn btn-success btn-sm rounded-pill">Approve &amp; Activate</button>
+                </form>
+              </div>
+              <form method="post" action="{% url 'superadmin_publishing_request_action' req.id %}" class="d-flex gap-1">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="reject">
+                <input type="text" name="rejection_reason" class="form-control form-control-sm" placeholder="Rejection reason..." required>
+                <button type="submit" class="btn btn-danger btn-sm rounded-pill">Reject</button>
+              </form>
+              {% elif req.reseller.is_suspended %}
+              <form method="post" action="{% url 'superadmin_publishing_request_action' req.id %}">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="reactivate">
+                <button type="submit" class="btn btn-outline-success btn-sm rounded-pill">Reactivate Website</button>
+              </form>
+              {% elif req.reseller.is_website_live %}
+              <form method="post" action="{% url 'superadmin_publishing_request_action' req.id %}">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="suspend">
+                <button type="submit" class="btn btn-outline-dark btn-sm rounded-pill">Suspend Website</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="text-muted small mb-0">No website publishing requests found.</p>
+  {% endif %}
+</div>
+{% endblock %}

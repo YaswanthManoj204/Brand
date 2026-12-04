@@ -4,13 +4,58 @@
 {% block header_title %}Domain Settings{% endblock %}
 
 {% block content %}
-<div class="card border-0 shadow-sm rounded-4 p-4">
-  <div class="d-flex justify-content-between align-items-center mb-2">
-    <h6 class="fw-bold mb-0">Custom Domain Connection</h6>
-    <span class="badge bg-light text-dark border rounded-pill px-3 py-2">{{ reseller.get_domain_status_display }}</span>
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <h6 class="fw-bold mb-0">Optional Custom Domain</h6>
+        <span class="badge bg-light text-dark border rounded-pill px-3 py-2">{{ reseller.get_domain_status_display }}</span>
+      </div>
+
+      {% if reseller.domain_error_message %}
+      <div class="alert alert-danger rounded-3 small mb-3">
+        <strong>Connection Issue:</strong> {{ reseller.domain_error_message }}
+      </div>
+      {% endif %}
+
+      <form method="post" action="{% url 'reseller_domains' %}" class="mb-3">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save_domain">
+        <label class="form-label small fw-bold">Enter Your Custom Domain</label>
+        <div class="input-group">
+          <input type="text" name="custom_domain" class="form-control" value="{{ reseller.custom_domain|default:'' }}" placeholder="e.g. cards.codex.in" required>
+          <button type="submit" class="btn btn-primary" style="background:#10B981;border-color:#10B981;">Save Domain</button>
+        </div>
+        <div class="form-text">Connect your own domain or subdomain (without https://).</div>
+      </form>
+
+      {% if reseller.custom_domain %}
+      <form method="post" action="{% url 'reseller_domains' %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="verify_domain">
+        <button type="submit" class="btn btn-dark rounded-pill px-4">
+          <i class="bi bi-shield-check"></i> Verify &amp; Activate Domain
+        </button>
+      </form>
+      {% endif %}
+    </div>
   </div>
-  <p class="text-muted small mb-0">
-    Optional custom domain configuration and DNS ownership verification will be enabled in Phase 3.
-  </p>
+
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm rounded-4 p-4">
+      <h6 class="fw-bold mb-3">DNS Configuration Instructions</h6>
+      <p class="text-muted small">Add these records in your DNS provider (Cloudflare / GoDaddy / Namecheap) before clicking Verify:</p>
+      <div class="p-3 bg-light rounded-3 border small mb-3">
+        <div class="fw-bold mb-1">1. CNAME Record</div>
+        <div>Host / Name: <code>{{ reseller.custom_domain|default:"cards.yourdomain.com" }}</code></div>
+        <div>Target / Points to: <code>{{ target_cname }}</code></div>
+      </div>
+      <div class="p-3 bg-light rounded-3 border small mb-0">
+        <div class="fw-bold mb-1">2. TXT Ownership Verification</div>
+        <div>Host: <code>_smartb-verify.{{ reseller.custom_domain|default:"cards.yourdomain.com" }}</code></div>
+        <div>Value: <code style="word-break:break-all;">{{ reseller.domain_verification_token }}</code></div>
+      </div>
+    </div>
+  </div>
 </div>
 {% endblock %}

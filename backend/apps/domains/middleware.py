@@ -6,9 +6,9 @@ from apps.frontend import views as frontend_views
 
 RESERVED_SUBDOMAINS = {
     'www', 'api', 'admin', 'dashboard', 'enterprise', 'enterprise-admin',
-    'static', 'media', 'mail', 'cname', 'app', 'stage', 'test', 'dev',
-    'support', 'blog', 'help', 'status', 'auth', 'login', 'signup',
-    'landing', 'checkout', 'cards', 'card'
+    'reseller', 'resellers', 'static', 'media', 'mail', 'cname', 'app',
+    'stage', 'test', 'dev', 'support', 'blog', 'help', 'status', 'auth',
+    'login', 'signup', 'landing', 'checkout', 'cards', 'card'
 }
 
 
@@ -23,11 +23,36 @@ class SubdomainRoutingMiddleware:
 
     def __call__(self, request):
         host = request.get_host().split(':')[0].lower()
+        request.reseller = None
+
+        # Let static, media, favicon and well-known assets pass through untouched
+        if request.path.startswith(('/static/', '/media/', '/favicon.ico', '/.well-known/')):
+            return self.get_response(request)
+
+        # 1. Check Reseller Custom Domain or Reseller Subdomain first
+        from apps.resellers.models import ResellerAccount
+        custom_reseller = ResellerAccount.objects.filter(custom_domain__iexact=host).first()
+        if custom_reseller:
+            if not custom_reseller.is_website_live or custom_reseller.domain_status != 'active':
+                return render(request, 'resellers/website_unavailable.html', {
+                    'host': host,
+                    'status_label': custom_reseller.get_publishing_status_display(),
+                }, status=404)
+            request.reseller = custom_reseller
+            return self.get_response(request)
+
         subdomain = self.extract_subdomain(host)
 
         if subdomain and subdomain not in RESERVED_SUBDOMAINS:
-            # Let static, media, favicon and well-known assets pass through untouched
-            if request.path.startswith(('/static/', '/media/', '/favicon.ico', '/.well-known/')):
+            sub_reseller = ResellerAccount.objects.filter(subdomain__iexact=subdomain).first()
+            if sub_reseller:
+                if not sub_reseller.is_website_live:
+                    return render(request, 'resellers/website_unavailable.html', {
+                        'host': host,
+                        'subdomain': subdomain,
+                        'status_label': sub_reseller.get_publishing_status_display(),
+                    }, status=404)
+                request.reseller = sub_reseller
                 return self.get_response(request)
 
             card = BusinessCard.objects.filter(slug__iexact=subdomain).first()

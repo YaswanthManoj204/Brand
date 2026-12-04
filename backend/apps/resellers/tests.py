@@ -1,7 +1,8 @@
+from unittest.mock import patch
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
-from .models import ResellerAccount
+from .models import ResellerAccount, WebsitePublishingRequest
 
 
 class Phase2ResellerAccountTests(TestCase):
@@ -124,3 +125,132 @@ class Phase2ResellerAccountTests(TestCase):
         self.assertRedirects(pwd, reverse('reseller_settings'))
         reseller.user.refresh_from_db()
         self.assertTrue(reseller.user.check_password('NewPassword456!'))
+
+
+class Phase3BrandingPublishingAndDomainTests(TestCase):
+    def setUp(self):
+        self.admin_user = User.objects.create_superuser(
+            username='superadmin',
+            email='admin@smartb.com',
+            password='AdminPassword123!',
+        )
+        self.client.post(reverse('reseller_signup'), {
+            'full_name': 'Codex Owner',
+            'business_name': 'Codex Digital',
+            'email': 'owner@codex.in',
+            'phone': '+91 9876543210',
+            'password': 'Password123!',
+            'confirm_password': 'Password123!',
+        })
+        self.reseller = ResellerAccount.objects.get(email='owner@codex.in')
+
+    def test_branding_customization_and_preview(self):
+        res = self.client.post(reverse('reseller_branding'), {
+            'brand_name': 'Codex Cards',
+            'primary_color': '#2563EB',
+            'secondary_color': '#0F172A',
+            'support_email': 'support@codex.in',
+            'support_phone': '+91 9000000001',
+            'footer_text': 'Powered by Codex Cards',
+        })
+        self.assertRedirects(res, reverse('reseller_branding'))
+        self.reseller.refresh_from_db()
+        self.assertEqual(self.reseller.brand_name, 'Codex Cards')
+        self.assertEqual(self.reseller.primary_color, '#2563EB')
+
+        preview = self.client.get(reverse('reseller_preview'))
+        self.assertEqual(preview.status_code, 200)
+        self.assertContains(preview, 'Codex Cards')
+        self.assertContains(preview, 'Powered by Codex Cards')
+
+    def test_publishing_approval_rejection_resubmission_and_suspension(self):
+        # 1. Reseller submits publishing request -> NOT live yet
+        pub_res = self.client.post(reverse('reseller_website'), {'subdomain': 'codex'})
+        self.assertRedirects(pub_res, reverse('reseller_website'))
+        self.reseller.refresh_from_db()
+        self.assertEqual(self.reseller.publishing_status, 'pending_approval')
+        self.assertEqual(WebsitePublishingRequest.objects.count(), 1)
+
+        # Duplicate submission while pending is blocked
+        self.client.post(reverse('reseller_website'), {'subdomain': 'codex'})
+        self.assertEqual(WebsitePublishingRequest.objects.count(), 1)
+
+        # Unapproved subdomain must NOT expose public site
+        unapproved_res = self.client.get('/', HTTP_HOST='codex.localhost:8000')
+        self.assertEqual(unapproved_res.status_code, 404)
+
+        # 2. Super Admin logs in and rejects with reason
+        self.client.force_login(self.admin_user)
+        req_obj = WebsitePublishingRequest.objects.first()
+
+        list_res = self.client.get(reverse('superadmin_publishing_requests'))
+        self.assertEqual(list_res.status_code, 200)
+        self.assertContains(list_res, 'Codex Digital')
+
+        rej_res = self.client.post(
+            reverse('superadmin_publishing_request_action', args=[req_obj.id]),
+            {'action': 'reject', 'rejection_reason': 'Please upload a clearer footer.'},
+        )
+        self.assertRedirects(rej_res, reverse('superadmin_publishing_requests'))
+        self.reseller.refresh_from_db()
+        self.assertEqual(self.reseller.publishing_status, 'rejected')
+        self.assertEqual(self.reseller.rejection_reason, 'Please upload a clearer footer.')
+
+        # 3. Reseller resubmits and Super Admin approves
+        self.client.post(reverse('reseller_login'), {
+            'email': 'owner@codex.in',
+            'password': 'Password123!',
+        })
+        self.client.post(reverse('reseller_website'), {'subdomain': 'codex'})
+        self.assertEqual(WebsitePublishingRequest.objects.count(), 2)
+        req2 = WebsitePublishingRequest.objects.first()
+
+        self.client.force_login(self.admin_user)
+        app_res = self.client.post(
+            reverse('superadmin_publishing_request_action', args=[req2.id]),
+            {'action': 'approve'},
+        )
+        self.assertRedirects(app_res, reverse('superadmin_publishing_requests'))
+        self.reseller.refresh_from_db()
+        self.assertEqual(self.reseller.publishing_status, 'live')
+        self.assertTrue(self.reseller.is_website_live)
+
+        # Now codex.localhost is publicly accessible
+        live_res = self.client.get('/', HTTP_HOST='codex.localhost:8000')
+        self.assertEqual(live_res.status_code, 200)
+
+        # 4. Super Admin suspends website -> returns 404 again
+        self.client.post(
+            reverse('superadmin_publishing_request_action', args=[req2.id]),
+            {'action': 'suspend'},
+        )
+        susp_res = self.client.get('/', HTTP_HOST='codex.localhost:8000')
+        self.assertEqual(susp_res.status_code, 404)
+
+    def test_custom_domain_verification_and_activation(self):
+        self.reseller.subdomain = 'codex'
+        self.reseller.publishing_status = 'live'
+        self.reseller.save()
+
+        self.client.post(reverse('reseller_domains'), {
+            'action': 'save_domain',
+            'custom_domain': 'cards.codex.in',
+        })
+        self.reseller.refresh_from_db()
+        self.assertEqual(self.reseller.domain_status, 'pending_verification')
+
+        # Failed DNS must NOT mark active
+        with patch('apps.resellers.views.socket.getaddrinfo', side_effect=OSError('DNS failed')):
+            self.client.post(reverse('reseller_domains'), {'action': 'verify_domain'})
+        self.reseller.refresh_from_db()
+        self.assertEqual(self.reseller.domain_status, 'connection_issue')
+
+        # Successful DNS when website is live -> active
+        with patch('apps.resellers.views.socket.getaddrinfo', return_value=[(2, 1, 6, '', ('13.201.187.136', 0))]):
+            self.client.post(reverse('reseller_domains'), {'action': 'verify_domain'})
+        self.reseller.refresh_from_db()
+        self.assertEqual(self.reseller.domain_status, 'active')
+        self.assertEqual(self.reseller.primary_website_url, 'https://cards.codex.in')
+
+        custom_res = self.client.get('/', HTTP_HOST='cards.codex.in')
+        self.assertEqual(custom_res.status_code, 200)

@@ -1,3 +1,4 @@
+import secrets
 from decimal import Decimal
 from django.conf import settings
 from django.contrib.auth.models import User
@@ -130,6 +131,58 @@ class ResellerAccount(models.Model):
             'suspended': 'dark',
         }
         return mapping.get(self.publishing_status, 'secondary')
+
+    def ensure_domain_verification_token(self):
+        if not self.domain_verification_token:
+            self.domain_verification_token = f"smartb-verify-{secrets.token_hex(12)}"
+        return self.domain_verification_token
+
+
+class WebsitePublishingRequest(models.Model):
+    """
+    Tracks reseller website publishing submissions for Super Admin review and approval.
+    """
+
+    STATUS_CHOICES = [
+        ('pending_approval', 'Pending Approval'),
+        ('under_review', 'Under Review'),
+        ('approved', 'Approved'),
+        ('live', 'Live'),
+        ('rejected', 'Rejected'),
+    ]
+
+    reseller = models.ForeignKey(
+        ResellerAccount,
+        on_delete=models.CASCADE,
+        related_name='publishing_requests',
+    )
+    requested_subdomain = models.SlugField(max_length=100)
+    branding_snapshot = models.JSONField(default=dict, blank=True)
+    status = models.CharField(
+        max_length=30,
+        choices=STATUS_CHOICES,
+        default='pending_approval',
+        db_index=True,
+    )
+    rejection_reason = models.TextField(blank=True)
+    reviewed_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='reviewed_reseller_requests',
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-submitted_at']
+        verbose_name = 'Website Publishing Request'
+        verbose_name_plural = 'Website Publishing Requests'
+
+    def __str__(self):
+        return f"{self.reseller.business_name} -> {self.requested_subdomain} ({self.get_status_display()})"
 
 
 class ResellerNotification(models.Model):

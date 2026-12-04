@@ -4,13 +4,125 @@
 {% block header_title %}My Website &amp; Publishing{% endblock %}
 
 {% block content %}
-<div class="card border-0 shadow-sm rounded-4 p-4">
-  <div class="d-flex justify-content-between align-items-center mb-2">
-    <h6 class="fw-bold mb-0">Publishing Status</h6>
-    <span class="badge bg-{{ reseller.publishing_status_badge }} rounded-pill px-3 py-2">{{ reseller.get_publishing_status_display }}</span>
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+          <h6 class="fw-bold mb-1">Website Publishing Status</h6>
+          <div class="text-muted small">Every initial reseller website requires SmartB Super Admin approval before going live.</div>
+        </div>
+        <span class="badge bg-{{ reseller.publishing_status_badge }} rounded-pill px-3 py-2 fs-6">
+          {{ reseller.get_publishing_status_display }}
+        </span>
+      </div>
+
+      {% if reseller.publishing_status == 'rejected' and reseller.rejection_reason %}
+      <div class="alert alert-danger rounded-3 mb-3">
+        <div class="fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill"></i> Publishing Request Rejected</div>
+        <div class="small">{{ reseller.rejection_reason }}</div>
+        <div class="small mt-1 text-muted">Please update your branding or subdomain below and resubmit.</div>
+      </div>
+      {% endif %}
+
+      {% if reseller.is_website_live %}
+      <div class="alert alert-success rounded-3 mb-3">
+        <div class="fw-bold"><i class="bi bi-check-circle-fill"></i> Your White-Label Website is Live!</div>
+        <div class="small mt-1">
+          Primary URL: <strong>{{ reseller.primary_website_url }}</strong>
+          {% if reseller.subdomain %}
+            <br>SmartB Subdomain: <code>{{ reseller.subdomain }}.{{ base_domain }}</code>
+          {% endif %}
+        </div>
+      </div>
+      {% elif has_active_pending %}
+      <div class="alert alert-warning rounded-3 mb-3">
+        <div class="fw-bold"><i class="bi bi-hourglass-split"></i> Pending Super Admin Review</div>
+        <div class="small mt-1">
+          Your request for <code>{{ latest_request.requested_subdomain }}.{{ base_domain }}</code> is currently <strong>{{ latest_request.get_status_display }}</strong>.
+          Your public website will become accessible once approved.
+        </div>
+      </div>
+      {% endif %}
+
+      <form method="post" action="{% url 'reseller_website' %}">
+        {% csrf_token %}
+        <div class="mb-3">
+          <label class="form-label small fw-bold">Requested SmartB Subdomain</label>
+          <div class="input-group">
+            <input type="text" name="subdomain" class="form-control" value="{{ suggested_subdomain }}" {% if has_active_pending or reseller.is_website_live %}readonly{% endif %} required placeholder="e.g. codex">
+            <span class="input-group-text">.{{ base_domain }}</span>
+          </div>
+          <div class="form-text">Must be unique (letters, numbers, hyphens, minimum 3 characters).</div>
+        </div>
+
+        <div class="d-flex gap-2 flex-wrap">
+          {% if not has_active_pending and not reseller.is_website_live %}
+          <button type="submit" class="btn btn-primary rounded-pill px-4" style="background:#10B981;border-color:#10B981;">
+            <i class="bi bi-rocket-takeoff"></i> Publish Website
+          </button>
+          {% endif %}
+          <a href="{% url 'reseller_preview' %}" target="_blank" class="btn btn-outline-primary rounded-pill px-4">
+            <i class="bi bi-eye"></i> Preview Website
+          </a>
+          <a href="{% url 'reseller_branding' %}" class="btn btn-outline-secondary rounded-pill px-4">
+            Edit Branding
+          </a>
+        </div>
+      </form>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 p-4">
+      <h6 class="fw-bold mb-3">Publishing Request History</h6>
+      {% if reseller.publishing_requests.all %}
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Subdomain</th>
+              <th>Status</th>
+              <th>Submitted</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for req in reseller.publishing_requests.all %}
+            <tr>
+              <td><code>{{ req.requested_subdomain }}.{{ base_domain }}</code></td>
+              <td><span class="badge bg-light text-dark border">{{ req.get_status_display }}</span></td>
+              <td class="small text-muted">{{ req.submitted_at|date:"d M Y, H:i" }}</td>
+              <td class="small text-danger">{{ req.rejection_reason|default:"-" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="text-muted small mb-0">No publishing requests submitted yet. Click <strong>Publish Website</strong> above to submit.</p>
+      {% endif %}
+    </div>
   </div>
-  <p class="text-muted small mb-0">
-    Subdomain selection, website preview, and the Super Admin Publish Website approval workflow will be enabled in Phase 3.
-  </p>
+
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm rounded-4 p-4">
+      <h6 class="fw-bold mb-3">Publishing Checklist</h6>
+      <ul class="list-unstyled small d-flex flex-column gap-2 mb-0">
+        <li>
+          <i class="bi bi-check-circle-fill text-success"></i> Brand Name: <strong>{{ reseller.effective_brand_name }}</strong>
+        </li>
+        <li>
+          <i class="bi bi-check-circle-fill text-success"></i> Support Email: <strong>{{ reseller.support_email }}</strong>
+        </li>
+        <li>
+          <i class="bi {% if reseller.subdomain %}bi-check-circle-fill text-success{% else %}bi-circle text-muted{% endif %}"></i>
+          Unique Subdomain: <strong>{{ reseller.subdomain|default:"Pending selection" }}</strong>
+        </li>
+        <li>
+          <i class="bi {% if reseller.is_website_live %}bi-check-circle-fill text-success{% else %}bi-hourglass-split text-warning{% endif %}"></i>
+          Super Admin Approval: <strong>{{ reseller.get_publishing_status_display }}</strong>
+        </li>
+      </ul>
+    </div>
+  </div>
 </div>
 {% endblock %}

@@ -4,10 +4,116 @@
 {% block header_title %}Website Branding{% endblock %}
 
 {% block content %}
-<div class="card border-0 shadow-sm rounded-4 p-4">
-  <h6 class="fw-bold mb-2">Brand Customization</h6>
-  <p class="text-muted small mb-0">
-    Branding customization (Brand Name, Logo, Favicon, Primary &amp; Secondary Colours, Support Email/Phone, Footer Text, and Live Preview) will be enabled in Phase 3.
-  </p>
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm rounded-4 p-4">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <div>
+          <h6 class="fw-bold mb-1">Customize Your White-Label Branding</h6>
+          <div class="text-muted small">
+            {% if reseller.is_website_live %}
+              Your site is Live — saved branding changes update immediately.
+            {% else %}
+              Changes save independently for your brand and apply on your preview &amp; live site.
+            {% endif %}
+          </div>
+        </div>
+        <a href="{% url 'reseller_preview' %}" target="_blank" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+          <i class="bi bi-eye"></i> Preview Website
+        </a>
+      </div>
+
+      <form method="post" action="{% url 'reseller_branding' %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-bold">Brand / Business Name</label>
+            <input type="text" name="brand_name" class="form-control" value="{{ reseller.effective_brand_name }}" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-bold">Footer Text</label>
+            <input type="text" name="footer_text" class="form-control" value="{{ reseller.footer_text }}" placeholder="Powered by Your Brand">
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label small fw-bold">Brand Logo</label>
+            <input type="file" name="logo" class="form-control" accept="image/*">
+            {% if reseller.logo %}
+              <div class="mt-2 p-2 border rounded-3 bg-light d-inline-block">
+                <img src="{{ reseller.logo.url }}" alt="Brand Logo" style="max-height:36px;width:auto;">
+              </div>
+            {% endif %}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-bold">Favicon</label>
+            <input type="file" name="favicon" class="form-control" accept="image/*">
+            {% if reseller.favicon %}
+              <div class="mt-2 p-2 border rounded-3 bg-light d-inline-block">
+                <img src="{{ reseller.favicon.url }}" alt="Favicon" style="max-height:28px;width:auto;">
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label small fw-bold">Primary Colour</label>
+            <div class="input-group">
+              <input type="color" class="form-control form-control-color" id="primaryPicker" value="{{ reseller.primary_color|default:'#1EAA8A' }}" oninput="document.getElementById('primaryHex').value = this.value.toUpperCase()">
+              <input type="text" name="primary_color" id="primaryHex" class="form-control" value="{{ reseller.primary_color|default:'#1EAA8A' }}" pattern="^#[0-9A-Fa-f]{6}$" required>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-bold">Secondary Colour</label>
+            <div class="input-group">
+              <input type="color" class="form-control form-control-color" id="secondaryPicker" value="{{ reseller.secondary_color|default:'#15254E' }}" oninput="document.getElementById('secondaryHex').value = this.value.toUpperCase()">
+              <input type="text" name="secondary_color" id="secondaryHex" class="form-control" value="{{ reseller.secondary_color|default:'#15254E' }}" pattern="^#[0-9A-Fa-f]{6}$" required>
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <label class="form-label small fw-bold">Support Email</label>
+            <input type="email" name="support_email" class="form-control" value="{{ reseller.support_email }}" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-bold">Support Phone Number</label>
+            <input type="text" name="support_phone" class="form-control" value="{{ reseller.support_phone }}">
+          </div>
+        </div>
+
+        <div class="mt-4 d-flex gap-2 flex-wrap">
+          <button type="submit" class="btn btn-primary rounded-pill px-4" style="background:#10B981;border-color:#10B981;">
+            Save Branding Settings
+          </button>
+          <a href="{% url 'reseller_website' %}" class="btn btn-outline-secondary rounded-pill px-4">
+            Go to Publish Website &rarr;
+          </a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm rounded-4 p-4">
+      <h6 class="fw-bold mb-3">Live Brand Card Preview</h6>
+      <div class="rounded-4 overflow-hidden border">
+        <div class="p-3 text-white d-flex align-items-center justify-content-between" style="background:{{ reseller.secondary_color|default:'#15254E' }};">
+          <div class="d-flex align-items-center gap-2">
+            {% if reseller.logo %}
+              <img src="{{ reseller.logo.url }}" alt="Logo" style="height:26px;width:auto;background:#fff;padding:2px;border-radius:6px;">
+            {% endif %}
+            <strong class="small">{{ reseller.effective_brand_name }}</strong>
+          </div>
+          <span class="badge rounded-pill" style="background:{{ reseller.primary_color|default:'#1EAA8A' }};">Preview</span>
+        </div>
+        <div class="p-3 bg-white">
+          <div class="fw-bold small mb-1" style="color:{{ reseller.secondary_color|default:'#15254E' }};">Smart Digital Business Cards</div>
+          <p class="text-muted mb-3" style="font-size:12px;">Your customers will see this brand identity across your website and card builder.</p>
+          <span class="btn btn-sm rounded-pill text-white" style="background:{{ reseller.primary_color|default:'#1EAA8A' }};">Explore Cards</span>
+        </div>
+        <div class="px-3 py-2 bg-light border-top text-muted" style="font-size:11px;">
+          {{ reseller.footer_text }}
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 {% endblock %}
