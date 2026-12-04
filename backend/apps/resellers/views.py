@@ -324,10 +324,7 @@ def reseller_branding(request):
 
 @reseller_required
 def reseller_preview(request):
-    from apps.frontend import views as frontend_views
-    request.preview_reseller = request.reseller_account
-    request.is_superadmin_preview = False
-    return frontend_views.landing(request)
+    return redirect(f"/?reseller_preview={request.reseller_account.id}")
 
 
 @reseller_required
@@ -817,11 +814,8 @@ def superadmin_publishing_requests(request):
 
 @dashboard_auth_required
 def superadmin_reseller_preview(request, reseller_id):
-    from apps.frontend import views as frontend_views
     reseller = get_object_or_404(ResellerAccount, pk=reseller_id)
-    request.preview_reseller = reseller
-    request.is_superadmin_preview = True
-    return frontend_views.landing(request)
+    return redirect(f"/?reseller_preview={reseller.id}&from_admin=1")
 
 
 @dashboard_auth_required

@@ -2115,7 +2115,10 @@
     {% if is_superadmin_preview %}
       <a href="{% url 'superadmin_publishing_requests' %}" style="color:#38BDF8;font-weight:700;">&larr; Back to Super Admin Requests</a>
     {% else %}
-      <a href="{% url 'reseller_website' %}" style="color:#34D399;font-weight:700;">&larr; Back to Reseller Dashboard</a>
+      <div style="display:flex;gap:14px;align-items:center;">
+        <a href="/?exit_preview=1" style="color:#FCA5A5;font-weight:700;">Exit Preview</a>
+        <a href="{% url 'reseller_website' %}" style="color:#34D399;font-weight:700;">&larr; Back to Reseller Dashboard</a>
+      </div>
     {% endif %}
   </div>
   {% endif %}

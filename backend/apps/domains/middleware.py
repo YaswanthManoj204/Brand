@@ -24,10 +24,36 @@ class SubdomainRoutingMiddleware:
     def __call__(self, request):
         host = request.get_host().split(':')[0].lower()
         request.reseller = None
+        request.preview_reseller = None
 
         # Let static, media, favicon and well-known assets pass through untouched
         if request.path.startswith(('/static/', '/media/', '/favicon.ico', '/.well-known/')):
             return self.get_response(request)
+
+        # Support persistent white-label preview across customer routes on main host
+        is_portal_path = request.path.startswith(('/reseller', '/enterprise-admin', '/dashboard', '/admin', '/become-a-reseller'))
+        if not is_portal_path and hasattr(request, 'session'):
+            if request.GET.get('exit_preview') == '1':
+                request.session.pop('preview_reseller_id', None)
+                request.session.pop('preview_from_admin', None)
+            elif request.GET.get('reseller_preview'):
+                from apps.resellers.models import ResellerAccount
+                try:
+                    rid = int(request.GET.get('reseller_preview'))
+                    prev_r = ResellerAccount.objects.filter(pk=rid).first()
+                    if prev_r:
+                        request.session['preview_reseller_id'] = prev_r.id
+                        request.session['preview_from_admin'] = request.GET.get('from_admin') == '1'
+                        request.preview_reseller = prev_r
+                        request.is_superadmin_preview = request.session['preview_from_admin']
+                except (TypeError, ValueError):
+                    pass
+            elif request.session.get('preview_reseller_id'):
+                from apps.resellers.models import ResellerAccount
+                prev_r = ResellerAccount.objects.filter(pk=request.session['preview_reseller_id']).first()
+                if prev_r:
+                    request.preview_reseller = prev_r
+                    request.is_superadmin_preview = bool(request.session.get('preview_from_admin'))
 
         # 1. Check Reseller Custom Domain or Reseller Subdomain first
         from apps.resellers.models import ResellerAccount

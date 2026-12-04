@@ -171,7 +171,7 @@ class Phase3BrandingPublishingAndDomainTests(TestCase):
         self.assertEqual(self.reseller.brand_name, 'Codex Cards')
         self.assertEqual(self.reseller.primary_color, '#2563EB')
 
-        preview = self.client.get(reverse('reseller_preview'))
+        preview = self.client.get(reverse('reseller_preview'), follow=True)
         self.assertEqual(preview.status_code, 200)
         self.assertContains(preview, 'Codex Cards')
         self.assertContains(preview, 'Powered by Codex Cards')
@@ -306,13 +306,18 @@ class Phase4WhiteLabelWebsiteAndIsolationTests(TestCase):
             'email': 'a@codex.in',
             'password': 'Password123!',
         })
-        res = self.client.get(reverse('reseller_preview'))
+        res = self.client.get(reverse('reseller_preview'), follow=True)
         self.assertEqual(res.status_code, 200)
         self.assertContains(res, 'Smart Business Cards')
         self.assertContains(res, 'Codex Cards')
         self.assertContains(res, 'Powered by Codex Cards')
         self.assertNotContains(res, 'Powered by Medowa Global')
         self.assertNotContains(res, 'Become a Reseller')
+
+        # Navigating to /card/choose/ during preview keeps reseller branding
+        choose_res = self.client.get('/card/choose/')
+        self.assertEqual(choose_res.status_code, 200)
+        self.assertContains(choose_res, 'Codex Cards')
 
     def test_live_white_label_branding_vs_main_smartb(self):
         main_res = self.client.get('/', HTTP_HOST='localhost:8000')
