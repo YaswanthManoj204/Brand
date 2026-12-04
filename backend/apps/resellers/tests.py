@@ -636,6 +636,12 @@ class Phase6And7PendingResumeAndSuperAdminTests(TestCase):
             'confirm_password': 'Password123!',
         }, HTTP_HOST='codexp6.localhost:8000')
 
+        # When reseller wallet is ₹100 (< ₹300), card_builder hides payment button and shows unavailability message
+        builder_blocked = self.client.get('/card/create/', HTTP_HOST='codexp6.localhost:8000')
+        self.assertEqual(builder_blocked.status_code, 200)
+        self.assertContains(builder_blocked, "Can't generate business card right now")
+        self.assertNotContains(builder_blocked, 'id="btnGenerateCard"')
+
         res = self.client.post('/card/create/', {
             'business_name': 'Pending Card Co',
             'owner_name': 'Pending Buyer',

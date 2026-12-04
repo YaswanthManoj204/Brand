@@ -5385,10 +5385,17 @@
             </ul>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            {% if reseller_personal_blocked and not card.is_published %}
+            <div style="width:100%;background:#FEF2F2;border:1px solid #FECACA;color:#B91C1C;border-radius:14px;padding:12px 14px;font-size:13px;font-weight:600;text-align:center;">
+              <i class="bi bi-exclamation-circle-fill me-1"></i>
+              Can't generate business card right now. Publishing is temporarily unavailable.
+            </div>
+            {% else %}
             <button class="pill" type="button" id="btnGenerateCard" onclick="window.triggerRazorpayForDigital(event)" style="flex:1;background:#0F172A;color:#fff;font-weight:700;font-size:14px;padding:12px 18px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;border:0;">
               <i class="bi bi-lightning-charge-fill" style="color:#FFCE88;"></i>
               <span>Generate Business Card (₹{{ pricing.personal_digital_price|default:999 }})</span>
             </button>
+            {% endif %}
           </div>
         </div>
 
@@ -5414,11 +5421,18 @@
               <li><i class="bi bi-check-circle-fill text-info me-1"></i> Choose from 4 luxury layouts &amp; live preview</li>
             </ul>
           </div>
+          {% if reseller_personal_blocked and not card.is_published %}
+          <div style="background:rgba(239,68,68,0.16);border:1px solid rgba(248,113,113,0.45);color:#FCA5A5;border-radius:14px;padding:12px 14px;font-size:13px;font-weight:600;text-align:center;">
+            <i class="bi bi-exclamation-circle-fill me-1"></i>
+            Can't generate business card right now. Publishing is temporarily unavailable.
+          </div>
+          {% else %}
           <button class="pill" type="button" id="btnCustomizeNfcCard" onclick="window.openNfcStudioModal(event)" style="background:#38BDF8;color:#0F172A;font-weight:800;font-size:14px;padding:12px 20px;border-radius:999px;border:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;box-shadow:0 4px 16px rgba(56,189,248,0.35);">
             <i class="bi bi-palette-fill"></i>
             <span>Design NFC Card &amp; Pay (₹{{ pricing.personal_nfc_price|default:999 }})</span>
             <i class="bi bi-arrow-right"></i>
           </button>
+          {% endif %}
         </div>
       </div>
       {% endif %}

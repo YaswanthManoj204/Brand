@@ -413,9 +413,16 @@ a { color: inherit; text-decoration: none; }
           </div>
           {% endif %}
 
+          {% if reseller_enterprise_blocked %}
+          <div style="background:#FEF2F2;border:1px solid #FECACA;color:#B91C1C;border-radius:14px;padding:14px;font-size:13.5px;font-weight:600;text-align:center;">
+            <i class="bi bi-exclamation-circle-fill me-1"></i>
+            Can't generate enterprise cards right now. Publishing is temporarily unavailable.
+          </div>
+          {% else %}
           <button type="button" class="pill blue full" id="btnCompleteEnterprisePay" onclick="openRazorpayTestModal()">
             <span id="btnPayLabel">Pay Now</span>
           </button>
+          {% endif %}
         </div>
       </div>
     </form>
