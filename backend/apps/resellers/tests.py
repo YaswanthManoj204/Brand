@@ -110,6 +110,11 @@ class Phase2ResellerAccountTests(TestCase):
             'reseller_domains',
             'reseller_wallet',
             'reseller_transactions',
+            'reseller_pricing',
+            'reseller_cards',
+            'reseller_enterprise',
+            'reseller_nfc',
+            'reseller_plans',
             'reseller_customers',
             'reseller_settings',
         ]

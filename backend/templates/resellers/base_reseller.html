@@ -99,6 +99,18 @@
       <a href="{% url 'reseller_pricing' %}" class="nav-item-link {% if active_nav == 'pricing' %}active{% endif %}">
         <i class="bi bi-tag-fill"></i> Customer Pricing
       </a>
+      <a href="{% url 'reseller_cards' %}" class="nav-item-link {% if active_nav == 'cards' %}active{% endif %}">
+        <i class="bi bi-person-vcard-fill"></i> Business Cards
+      </a>
+      <a href="{% url 'reseller_enterprise' %}" class="nav-item-link {% if active_nav == 'enterprise' %}active{% endif %}">
+        <i class="bi bi-buildings-fill"></i> Enterprise Cards
+      </a>
+      <a href="{% url 'reseller_nfc' %}" class="nav-item-link {% if active_nav == 'nfc' %}active{% endif %}">
+        <i class="bi bi-broadcast-pin"></i> NFC Cards &amp; Orders
+      </a>
+      <a href="{% url 'reseller_plans' %}" class="nav-item-link {% if active_nav == 'plans' %}active{% endif %}">
+        <i class="bi bi-clock-history"></i> Plans &amp; Expiry
+      </a>
       <a href="{% url 'reseller_customers' %}" class="nav-item-link {% if active_nav == 'customers' %}active{% endif %}">
         <i class="bi bi-people-fill"></i> Customer Activity
       </a>

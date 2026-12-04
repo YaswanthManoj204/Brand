@@ -16,6 +16,10 @@ urlpatterns = [
     path('reseller/wallet/verify/', views.reseller_wallet_verify, name='reseller_wallet_verify'),
     path('reseller/transactions/', views.reseller_transactions, name='reseller_transactions'),
     path('reseller/pricing/', views.reseller_pricing, name='reseller_pricing'),
+    path('reseller/cards/', views.reseller_cards, name='reseller_cards'),
+    path('reseller/enterprise/', views.reseller_enterprise, name='reseller_enterprise'),
+    path('reseller/nfc/', views.reseller_nfc, name='reseller_nfc'),
+    path('reseller/plans/', views.reseller_plans, name='reseller_plans'),
     path('reseller/customers/', views.reseller_customers, name='reseller_customers'),
     path('reseller/settings/', views.reseller_settings, name='reseller_settings'),
     path(

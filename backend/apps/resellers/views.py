@@ -17,7 +17,14 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.text import slugify
 from django.views.decorators.http import require_POST
-from apps.cards.models import BusinessCard, EnterpriseCompany, UserPlan
+from apps.cards.models import (
+    BusinessCard,
+    CardAnalyticsEvent,
+    CardLead,
+    EnterpriseCompany,
+    NFCTag,
+    UserPlan,
+)
 from apps.domains.middleware import RESERVED_SUBDOMAINS
 from apps.domains.models import Domain
 from apps.frontend.views import dashboard_auth_required
@@ -270,19 +277,25 @@ def reseller_logout(request):
 def reseller_overview(request):
     reseller = request.reseller_account
     ctx = _base_reseller_context(reseller, active_nav='overview')
-    personal_cards_count = BusinessCard.objects.filter(
-        reseller=reseller,
-        enterprise_company__isnull=True,
-    ).count()
+    reseller_cards = BusinessCard.objects.filter(reseller=reseller)
+    personal_cards_count = reseller_cards.filter(enterprise_company__isnull=True).count()
     enterprise_slots_count = sum(
         c.card_quota for c in EnterpriseCompany.objects.filter(reseller=reseller)
     )
+    nfc_orders_count = sum(
+        1 for c in reseller_cards if ((c.layout_config or {}).get('nfc_card') or {}).get('ordered')
+    )
+    total_views = CardAnalyticsEvent.objects.filter(card__reseller=reseller, event_type='view').count()
+    total_leads = CardLead.objects.filter(card__reseller=reseller).count()
     recent_txs = list(
         ResellerWalletTransaction.objects.filter(reseller=reseller, status='success')[:5]
     )
     ctx.update({
         'personal_cards_count': personal_cards_count,
         'enterprise_slots_count': enterprise_slots_count,
+        'nfc_orders_count': nfc_orders_count,
+        'total_views': total_views,
+        'total_leads': total_leads,
         'customers_count': ResellerCustomer.objects.filter(reseller=reseller).count(),
         'recent_transactions': recent_txs,
     })
@@ -763,6 +776,105 @@ def reseller_customers(request):
         'companies': companies,
     })
     return render(request, 'resellers/customers.html', ctx)
+
+
+@reseller_required
+def reseller_cards(request):
+    reseller = request.reseller_account
+    cards = list(
+        BusinessCard.objects.select_related('user', 'user__card_plan', 'enterprise_company')
+        .filter(reseller=reseller)
+        .order_by('-created_at')
+    )
+    for c in cards:
+        c.plan_obj = getattr(c.user, 'card_plan', None) if c.user_id else None
+        c.views_count = c.analytics_events.filter(event_type='view').count()
+        c.leads_count = c.leads.count()
+
+    ctx = _base_reseller_context(reseller, active_nav='cards')
+    ctx.update({
+        'cards': cards,
+        'published_count': sum(1 for c in cards if c.is_published),
+        'draft_count': sum(1 for c in cards if not c.is_published),
+    })
+    return render(request, 'resellers/cards.html', ctx)
+
+
+@reseller_required
+def reseller_enterprise(request):
+    reseller = request.reseller_account
+    companies = list(EnterpriseCompany.objects.filter(reseller=reseller).order_by('-created_at'))
+    enterprise_cards = list(
+        BusinessCard.objects.select_related('user', 'enterprise_company')
+        .filter(reseller=reseller, enterprise_company__isnull=False)
+        .order_by('-created_at')
+    )
+    ctx = _base_reseller_context(reseller, active_nav='enterprise')
+    ctx.update({
+        'companies': companies,
+        'enterprise_cards': enterprise_cards,
+        'total_quota': sum(c.card_quota for c in companies),
+        'total_used': sum(c.cards_used for c in companies),
+    })
+    return render(request, 'resellers/enterprise.html', ctx)
+
+
+@reseller_required
+def reseller_nfc(request):
+    reseller = request.reseller_account
+    if request.method == 'POST':
+        card_id = (request.POST.get('card_id') or '').strip()
+        new_status = (request.POST.get('nfc_status') or '').strip()
+        card = get_object_or_404(BusinessCard, card_id=card_id, reseller=reseller)
+        lc = dict(card.layout_config or {})
+        nfc = dict(lc.get('nfc_card') or {})
+        nfc['status'] = new_status
+        lc['nfc_card'] = nfc
+        card.layout_config = lc
+        card.save(update_fields=['layout_config'])
+        messages.success(request, f'Updated NFC order status for "{card.business_name}" to {new_status}.')
+        return redirect('reseller_nfc')
+
+    all_cards = BusinessCard.objects.select_related('user', 'enterprise_company').filter(reseller=reseller).order_by('-created_at')
+    nfc_cards = [
+        c for c in all_cards
+        if ((c.layout_config or {}).get('nfc_card') or {}).get('ordered') or ((c.layout_config or {}).get('nfc_card') or {}).get('published')
+    ]
+    ctx = _base_reseller_context(reseller, active_nav='nfc')
+    ctx.update({
+        'nfc_cards': nfc_cards,
+        'status_choices': ['Order Placed', 'In Printing', 'Dispatched', 'Delivered'],
+    })
+    return render(request, 'resellers/nfc.html', ctx)
+
+
+@reseller_required
+def reseller_plans(request):
+    reseller = request.reseller_account
+    personal_plans = list(
+        UserPlan.objects.select_related('user')
+        .filter(reseller=reseller, plan_type='personal')
+        .order_by('-created_at')
+    )
+    enterprise_companies = list(
+        EnterpriseCompany.objects.filter(reseller=reseller).order_by('-created_at')
+    )
+    expiring_soon_count = (
+        sum(1 for p in personal_plans if p.status_label == 'Expiring Soon')
+        + sum(1 for c in enterprise_companies if c.status_label == 'Expiring Soon')
+    )
+    expired_count = (
+        sum(1 for p in personal_plans if p.status_label == 'Expired')
+        + sum(1 for c in enterprise_companies if c.status_label == 'Expired')
+    )
+    ctx = _base_reseller_context(reseller, active_nav='plans')
+    ctx.update({
+        'personal_plans': personal_plans,
+        'enterprise_companies': enterprise_companies,
+        'expiring_soon_count': expiring_soon_count,
+        'expired_count': expired_count,
+    })
+    return render(request, 'resellers/plans.html', ctx)
 
 
 @reseller_required

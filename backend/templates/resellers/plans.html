@@ -1,0 +1,109 @@
+{% extends 'resellers/base_reseller.html' %}
+
+{% block title %}Plans &amp; Expiry{% endblock %}
+{% block header_title %}Yearly Plans &amp; Expiration Tracker{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-lg-3">
+    <div class="card border-0 shadow-sm rounded-4 p-3">
+      <div class="text-muted small fw-semibold">Personal Plans</div>
+      <div class="fs-3 fw-bold text-dark">{{ personal_plans|length }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card border-0 shadow-sm rounded-4 p-3">
+      <div class="text-muted small fw-semibold">Enterprise Plans</div>
+      <div class="fs-3 fw-bold text-primary">{{ enterprise_companies|length }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card border-0 shadow-sm rounded-4 p-3">
+      <div class="text-muted small fw-semibold">Expiring Soon (&le;30d)</div>
+      <div class="fs-3 fw-bold text-warning">{{ expiring_soon_count }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card border-0 shadow-sm rounded-4 p-3">
+      <div class="text-muted small fw-semibold">Expired</div>
+      <div class="fs-3 fw-bold text-danger">{{ expired_count }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+  <h6 class="fw-bold mb-3">Personal Customer Plans &amp; Expiry</h6>
+  {% if personal_plans %}
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Customer</th>
+          <th>Plan</th>
+          <th>Total Paid</th>
+          <th>Expires On</th>
+          <th>Days Left</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in personal_plans %}
+        <tr>
+          <td class="fw-semibold">{{ p.user.get_full_name|default:p.user.username }} <span class="text-muted small">({{ p.user.email }})</span></td>
+          <td class="small">{{ p.plan_name }}</td>
+          <td class="small fw-bold">₹{{ p.total_paid }}</td>
+          <td class="small">{{ p.effective_expires_at|date:"d M Y" }}</td>
+          <td class="small fw-semibold">{{ p.days_remaining }} days</td>
+          <td>
+            <span class="badge {% if p.status_label == 'Expired' %}bg-danger{% elif p.status_label == 'Expiring Soon' %}bg-warning text-dark{% else %}bg-success{% endif %} rounded-pill">
+              {{ p.status_label }}
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="text-muted small mb-0">No personal plans active yet.</p>
+  {% endif %}
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 p-4">
+  <h6 class="fw-bold mb-3">Enterprise Company Plans &amp; Expiry</h6>
+  {% if enterprise_companies %}
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Company</th>
+          <th>Plan Tier</th>
+          <th>Quota</th>
+          <th>Expires On</th>
+          <th>Days Left</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in enterprise_companies %}
+        <tr>
+          <td class="fw-semibold">{{ c.name }}</td>
+          <td class="small">{{ c.plan_tier }}</td>
+          <td class="small">{{ c.cards_used }} / {{ c.card_quota }}</td>
+          <td class="small">{{ c.effective_expires_at|date:"d M Y" }}</td>
+          <td class="small fw-semibold">{{ c.days_remaining }} days</td>
+          <td>
+            <span class="badge {% if c.status_label == 'Expired' %}bg-danger{% elif c.status_label == 'Expiring Soon' %}bg-warning text-dark{% else %}bg-success{% endif %} rounded-pill">
+              {{ c.status_label }}
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="text-muted small mb-0">No enterprise plans active yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

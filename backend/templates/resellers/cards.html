@@ -1,0 +1,83 @@
+{% extends 'resellers/base_reseller.html' %}
+
+{% block title %}Business Cards{% endblock %}
+{% block header_title %}Customer Business Cards{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-sm-4">
+    <div class="card border-0 shadow-sm rounded-4 p-3">
+      <div class="text-muted small fw-semibold">Total Cards</div>
+      <div class="fs-3 fw-bold text-dark">{{ cards|length }}</div>
+    </div>
+  </div>
+  <div class="col-sm-4">
+    <div class="card border-0 shadow-sm rounded-4 p-3">
+      <div class="text-muted small fw-semibold">Published Live</div>
+      <div class="fs-3 fw-bold text-success">{{ published_count }}</div>
+    </div>
+  </div>
+  <div class="col-sm-4">
+    <div class="card border-0 shadow-sm rounded-4 p-3">
+      <div class="text-muted small fw-semibold">Draft / Pending</div>
+      <div class="fs-3 fw-bold text-warning">{{ draft_count }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 p-4">
+  <h6 class="fw-bold mb-3">All Customer Business Cards</h6>
+  {% if cards %}
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Business / Owner</th>
+          <th>Subdomain</th>
+          <th>Plan &amp; Expiry</th>
+          <th>Views / Leads</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for card in cards %}
+        <tr>
+          <td>
+            <div class="fw-bold">{{ card.business_name }}</div>
+            <div class="small text-muted">{{ card.owner_name|default:card.user.username }} · {{ card.email|default:card.user.email }}</div>
+          </td>
+          <td class="small">
+            <code>{{ card.slug }}</code>
+            <div><a href="{% url 'card_standalone' slug=card.slug %}" target="_blank" class="text-decoration-none">Open Card</a></div>
+          </td>
+          <td class="small">
+            {% if card.enterprise_company %}
+              <span class="badge bg-primary-subtle text-primary">Enterprise</span>
+              <div class="text-muted mt-1">Expires: {{ card.enterprise_company.effective_expires_at|date:"d M Y" }} ({{ card.enterprise_company.days_remaining }}d left)</div>
+            {% elif card.plan_obj %}
+              <span class="badge bg-success-subtle text-success">{{ card.plan_obj.plan_name }}</span>
+              <div class="text-muted mt-1">Expires: {{ card.plan_obj.effective_expires_at|date:"d M Y" }} ({{ card.plan_obj.days_remaining }}d left)</div>
+            {% else %}
+              <span class="text-muted">Draft</span>
+            {% endif %}
+          </td>
+          <td class="small">
+            <strong>{{ card.views_count }}</strong> views · <strong>{{ card.leads_count }}</strong> leads
+          </td>
+          <td>
+            {% if card.is_published %}
+              <span class="badge bg-success rounded-pill">Published</span>
+            {% else %}
+              <span class="badge bg-warning text-dark rounded-pill">Draft</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="text-muted small mb-0">No business cards created under your website yet.</p>
+  {% endif %}
+</div>
+{% endblock %}
