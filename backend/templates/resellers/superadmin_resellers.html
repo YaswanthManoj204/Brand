@@ -43,6 +43,14 @@
           <td>
             <div class="d-flex gap-1 flex-wrap">
               <a href="{% url 'superadmin_reseller_preview' r.id %}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill">Preview</a>
+              {% if r.publishing_status == 'pending_approval' or r.publishing_status == 'under_review' %}
+              <form method="post" action="{% url 'superadmin_resellers_list' %}">
+                {% csrf_token %}
+                <input type="hidden" name="reseller_id" value="{{ r.id }}">
+                <input type="hidden" name="action" value="approve">
+                <button type="submit" class="btn btn-sm btn-success rounded-pill">Approve &amp; Activate</button>
+              </form>
+              {% endif %}
               <form method="post" action="{% url 'superadmin_resellers_list' %}">
                 {% csrf_token %}
                 <input type="hidden" name="reseller_id" value="{{ r.id }}">

@@ -708,6 +708,16 @@ class Phase6And7PendingResumeAndSuperAdminTests(TestCase):
             self.assertEqual(r.status_code, 200, f"{name} failed")
             self.assertContains(r, 'Codex Phase6' if name != 'superadmin_reseller_analytics' else 'Total Resellers')
 
+        # Approve directly from Super Admin Resellers List
+        self.reseller.publishing_status = 'pending_approval'
+        self.reseller.save()
+        self.client.post(reverse('superadmin_resellers_list'), {
+            'reseller_id': self.reseller.id,
+            'action': 'approve',
+        })
+        self.reseller.refresh_from_db()
+        self.assertEqual(self.reseller.publishing_status, 'live')
+
         # Suspend and reactivate from Super Admin Resellers List
         self.client.post(reverse('superadmin_resellers_list'), {
             'reseller_id': self.reseller.id,
@@ -722,4 +732,4 @@ class Phase6And7PendingResumeAndSuperAdminTests(TestCase):
         })
         self.reseller.refresh_from_db()
         self.assertFalse(self.reseller.is_suspended)
-        self.assertEqual(self.reseller.publishing_status, 'draft')
+        self.assertEqual(self.reseller.publishing_status, 'live')

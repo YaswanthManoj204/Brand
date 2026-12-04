@@ -966,7 +966,36 @@ def superadmin_resellers_list(request):
         reseller_id = request.POST.get('reseller_id')
         action = request.POST.get('action')
         target = get_object_or_404(ResellerAccount, pk=reseller_id)
-        if action == 'suspend':
+        if action == 'approve':
+            with transaction.atomic():
+                pending_req = target.publishing_requests.filter(
+                    status__in=['pending_approval', 'under_review']
+                ).first()
+                if pending_req:
+                    pending_req.status = 'live'
+                    pending_req.rejection_reason = ''
+                    pending_req.reviewed_by = request.user
+                    pending_req.reviewed_at = timezone.now()
+                    pending_req.save()
+                    target.subdomain = pending_req.requested_subdomain
+
+                target.publishing_status = 'live'
+                target.is_suspended = False
+                target.rejection_reason = ''
+                target.published_at = timezone.now()
+                if target.domain_status == 'verified' and target.custom_domain:
+                    target.domain_status = 'active'
+                target.save()
+
+                ResellerNotification.objects.create(
+                    reseller=target,
+                    title='Website Approved & Live!',
+                    message=f'Your white-label website ({target.subdomain}) has been approved by SmartB Super Admin and is now Live.',
+                    notification_type='success',
+                    action_url='/reseller/website/',
+                )
+            messages.success(request, f'Approved & activated reseller website for {target.business_name}.')
+        elif action == 'suspend':
             target.is_suspended = True
             target.publishing_status = 'suspended'
             target.save(update_fields=['is_suspended', 'publishing_status', 'updated_at'])
