@@ -1,0 +1,71 @@
+{% extends 'resellers/base_reseller.html' %}
+
+{% block title %}Customer Pricing{% endblock %}
+{% block header_title %}Customize Your Website Pricing{% endblock %}
+
+{% block content %}
+<div class="alert alert-info rounded-4 small mb-4">
+  <i class="bi bi-info-circle-fill"></i>
+  <strong>Platform Deduction Reference (Fixed by SmartB):</strong>
+  Personal Card: <strong>₹{{ global_pricing.personal_card_deduction }}</strong> ·
+  Enterprise Employee Slot: <strong>₹{{ global_pricing.enterprise_slot_deduction }}</strong>.
+  Set your customer-facing selling prices below.
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 p-4">
+  <form method="post" action="{% url 'reseller_pricing' %}">
+    {% csrf_token %}
+    <h6 class="fw-bold mb-3">1. Personal Card Plans (INR / year)</h6>
+    <div class="row g-3 mb-4">
+      <div class="col-md-6">
+        <label class="form-label small fw-bold">Personal Digital Business Card</label>
+        <input type="number" min="0" name="personal_digital_price" class="form-control" value="{{ cust_pricing.personal_digital_price }}" required>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label small fw-bold">Personal Digital + Physical NFC Card</label>
+        <input type="number" min="0" name="personal_nfc_price" class="form-control" value="{{ cust_pricing.personal_nfc_price }}" required>
+      </div>
+    </div>
+
+    <h6 class="fw-bold mb-3">2. Enterprise Digital Bundles (INR / year)</h6>
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        <label class="form-label small fw-bold">5 Cards Bundle</label>
+        <input type="number" min="0" name="enterprise_5_digital_price" class="form-control" value="{{ cust_pricing.enterprise_5_digital_price }}" required>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-bold">10 Cards Bundle</label>
+        <input type="number" min="0" name="enterprise_10_digital_price" class="form-control" value="{{ cust_pricing.enterprise_10_digital_price }}" required>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label small fw-bold">15 Cards Bundle</label>
+        <input type="number" min="0" name="enterprise_15_digital_price" class="form-control" value="{{ cust_pricing.enterprise_15_digital_price }}" required>
+      </div>
+    </div>
+
+    <h6 class="fw-bold mb-3">3. Enterprise Digital + NFC Bundles &amp; Top-up (INR / year)</h6>
+    <div class="row g-3 mb-4">
+      <div class="col-md-3">
+        <label class="form-label small fw-bold">5 Cards + 5 NFC</label>
+        <input type="number" min="0" name="enterprise_5_nfc_price" class="form-control" value="{{ cust_pricing.enterprise_5_nfc_price }}" required>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-bold">10 Cards + 10 NFC</label>
+        <input type="number" min="0" name="enterprise_10_nfc_price" class="form-control" value="{{ cust_pricing.enterprise_10_nfc_price }}" required>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-bold">15 Cards + 15 NFC</label>
+        <input type="number" min="0" name="enterprise_15_nfc_price" class="form-control" value="{{ cust_pricing.enterprise_15_nfc_price }}" required>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small fw-bold">Extra Employee Slot</label>
+        <input type="number" min="0" name="enterprise_extra_card_price" class="form-control" value="{{ cust_pricing.enterprise_extra_card_price }}" required>
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold" style="background:#10B981;border-color:#10B981;">
+      Save Customer Pricing
+    </button>
+  </form>
+</div>
+{% endblock %}

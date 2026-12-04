@@ -79,6 +79,14 @@ def _get_request_reseller(request):
     return getattr(request, 'reseller', None) if request is not None else None
 
 
+def get_effective_pricing(request):
+    reseller = _get_request_reseller(request)
+    if reseller:
+        from apps.resellers.models import ResellerCustomerPricing
+        return ResellerCustomerPricing.get_for_reseller(reseller)
+    return PlatformPricing.get_pricing()
+
+
 def _ensure_reseller_customer(request, user):
     reseller = _get_request_reseller(request)
     if reseller and user and user.is_authenticated:
@@ -527,7 +535,7 @@ def landing(request):
     total_websites = Website.objects.count()
     total_industries = industries.count()
 
-    pricing = PlatformPricing.get_pricing()
+    pricing = get_effective_pricing(request)
     context = {
         'industries': industries,
         'total_cards': total_cards,
@@ -544,7 +552,7 @@ def card_choose_plan(request):
     1. For Personal Use -> Login / Sign Up -> Card Builder
     2. For Enterprise -> Company Details -> Bundle Selection & Simulated Payment -> Team Card Workspace
     """
-    pricing = PlatformPricing.get_pricing()
+    pricing = get_effective_pricing(request)
     return render(request, 'card_choose_plan.html', {'pricing': pricing})
 
 
@@ -675,9 +683,10 @@ def enterprise_checkout(request):
     """
     Enterprise bundle selection (5, 10, 15 digital cards & 5, 10, 15 cards + NFC) & simulated payment page.
     """
+    effective_pricing = get_effective_pricing(request)
     bundle_map = {}
     enriched_bundles = []
-    for b in ENTERPRISE_BUNDLES:
+    for b in effective_pricing.get_enterprise_bundles():
         b_copy = dict(b)
         b_gst = calculate_gst_breakdown(b['price'])
         b_copy['gst_amount'] = b_gst['gst_amount']
@@ -707,6 +716,39 @@ def enterprise_checkout(request):
         bundle_info = selected
         final_payable = int(selected_gst['total_amount']) if selected_gst['total_amount'] == selected_gst['total_amount'].to_integral_value() else float(selected_gst['total_amount'])
         plan, _ = UserPlan.objects.get_or_create(user=request.user)
+    if req_reseller:
+        from apps.resellers.models import GlobalResellerPricing
+        from apps.resellers.services import deduct_reseller_wallet, record_insufficient_balance_operation
+        reseller_pricing = GlobalResellerPricing.get_pricing()
+        slot_deduction_total = reseller_pricing.enterprise_slot_deduction * extra_cards
+        payment_ref = (request.POST.get('razorpay_payment_id') or uuid.uuid4().hex[:12]).strip()
+        idem_key = f"ent_topup_{req_reseller.id}_{request.user.id}_{payment_ref}"
+        deducted, _, shortfall = deduct_reseller_wallet(
+            reseller_id=req_reseller.id,
+            amount=slot_deduction_total,
+            category='enterprise_slot_deduction',
+            idempotency_key=idem_key,
+            reference_type='user_plan',
+            reference_id=str(plan.id),
+            description=f"Enterprise top-up (+{extra_cards} slots)",
+        )
+        if not deducted:
+            record_insufficient_balance_operation(
+                reseller=req_reseller,
+                customer=request.user,
+                operation_type='enterprise_topup_activation',
+                required_amount=slot_deduction_total,
+                shortfall=shortfall,
+                idempotency_key=idem_key,
+                slots_count=extra_cards,
+                customer_payment_reference=payment_ref,
+                purchase_label=f"Enterprise Top-up (+{extra_cards} slots)",
+            )
+            messages.warning(
+                request,
+                'Publishing is temporarily unavailable. Your slot purchase is saved and will activate shortly.',
+            )
+            return redirect('card_list')
         req_reseller = _get_request_reseller(request)
         if req_reseller and not plan.reseller_id:
             plan.reseller = req_reseller
@@ -753,6 +795,48 @@ def enterprise_checkout(request):
         if not company.expires_at:
             company.expires_at = plan.expires_at
         company.save()
+
+        if req_reseller:
+            from apps.resellers.models import GlobalResellerPricing
+            from apps.resellers.services import deduct_reseller_wallet, record_insufficient_balance_operation
+            reseller_pricing = GlobalResellerPricing.get_pricing()
+            slot_deduction_total = reseller_pricing.enterprise_slot_deduction * bundle_info['cards']
+            payment_ref = (request.POST.get('razorpay_payment_id') or uuid.uuid4().hex[:12]).strip()
+            idem_key = f"ent_checkout_{req_reseller.id}_{request.user.id}_{payment_ref}"
+            deducted, _, shortfall = deduct_reseller_wallet(
+                reseller_id=req_reseller.id,
+                amount=slot_deduction_total,
+                category='enterprise_slot_deduction',
+                idempotency_key=idem_key,
+                reference_type='enterprise_company',
+                reference_id=str(company.id),
+                description=f"Enterprise bundle ({bundle_info['cards']} slots) for {comp_name}",
+            )
+            if not deducted:
+                # Preserve pending operation & roll back slot activation until reseller recharges
+                plan.card_limit = existing_cards
+                plan.nfc_card_limit = max(0, (plan.nfc_card_limit or 0) - bundle_info['nfc_cards'])
+                plan.save(update_fields=['card_limit', 'nfc_card_limit'])
+                company.card_quota = existing_cards
+                company.save(update_fields=['card_quota'])
+                record_insufficient_balance_operation(
+                    reseller=req_reseller,
+                    customer=request.user,
+                    operation_type='enterprise_bundle_activation',
+                    required_amount=slot_deduction_total,
+                    shortfall=shortfall,
+                    idempotency_key=idem_key,
+                    enterprise_company=company,
+                    slots_count=bundle_info['cards'],
+                    customer_payment_reference=payment_ref,
+                    payload_snapshot={'nfc_cards': bundle_info['nfc_cards']},
+                    purchase_label=f"Enterprise Bundle ({bundle_info['cards']} slots) for {comp_name}",
+                )
+                messages.warning(
+                    request,
+                    'Publishing is temporarily unavailable. Your purchase has been saved and will activate shortly.',
+                )
+                return redirect('card_list')
 
         if bundle_info['has_nfc']:
             messages.success(
@@ -804,10 +888,45 @@ def enterprise_topup(request):
     if extra_cards < 1:
         extra_cards = 1
 
-    base_cost = extra_cards * get_extra_card_price()
+    req_reseller = _get_request_reseller(request)
+    effective_pricing = get_effective_pricing(request)
+    base_cost = extra_cards * effective_pricing.enterprise_extra_card_price
     topup_gst = calculate_gst_breakdown(base_cost)
     total_cost = int(round(float(topup_gst['total_amount'])))
     plan, _ = UserPlan.objects.get_or_create(user=request.user)
+    if req_reseller:
+        from apps.resellers.models import GlobalResellerPricing
+        from apps.resellers.services import deduct_reseller_wallet, record_insufficient_balance_operation
+        reseller_pricing = GlobalResellerPricing.get_pricing()
+        slot_deduction_total = reseller_pricing.enterprise_slot_deduction * extra_cards
+        payment_ref = (request.POST.get('razorpay_payment_id') or uuid.uuid4().hex[:12]).strip()
+        idem_key = f"ent_topup_{req_reseller.id}_{request.user.id}_{payment_ref}"
+        deducted, _, shortfall = deduct_reseller_wallet(
+            reseller_id=req_reseller.id,
+            amount=slot_deduction_total,
+            category='enterprise_slot_deduction',
+            idempotency_key=idem_key,
+            reference_type='user_plan',
+            reference_id=str(plan.id),
+            description=f"Enterprise top-up (+{extra_cards} slots)",
+        )
+        if not deducted:
+            record_insufficient_balance_operation(
+                reseller=req_reseller,
+                customer=request.user,
+                operation_type='enterprise_topup_activation',
+                required_amount=slot_deduction_total,
+                shortfall=shortfall,
+                idempotency_key=idem_key,
+                slots_count=extra_cards,
+                customer_payment_reference=payment_ref,
+                purchase_label=f"Enterprise Top-up (+{extra_cards} slots)",
+            )
+            messages.warning(
+                request,
+                'Publishing is temporarily unavailable. Your slot purchase is saved and will activate shortly.',
+            )
+            return redirect('card_list')
     if plan.plan_type != 'enterprise':
         plan.plan_type = 'enterprise'
         plan.card_limit = BusinessCard.objects.filter(user=request.user).count() + extra_cards
@@ -1284,7 +1403,7 @@ def _get_card_builder_context(active_card, is_edit, request=None):
         'card_yt_videos_json': card_yt_videos_json,
         'card_section_order_json': card_section_order_json,
         'card_disabled_sections_json': card_disabled_sections_json,
-        'pricing': PlatformPricing.get_pricing(),
+        'pricing': get_effective_pricing(request),
     }
     if request and request.user.is_authenticated:
         ctx['enterprise_quota'] = _get_enterprise_quota(request.user)
@@ -1901,6 +2020,13 @@ def card_builder(request, card_id=None):
             if not company_obj and ceo_user:
                 company_obj = EnterpriseCompany.objects.filter(email=ceo_user.email).first()
 
+        is_autosave_or_draft = (
+            request.POST.get('is_autosave') == '1'
+            or request.POST.get('save_draft') == '1'
+            or request.POST.get('is_draft') == '1'
+        )
+        was_already_published = bool(target_card and target_card.is_published)
+
         if target_card:
             card = target_card
             card.business_name = business_name
@@ -1970,7 +2096,48 @@ def card_builder(request, card_id=None):
             card.enterprise_company = company_obj
         elif not quota['is_enterprise']:
             card.enterprise_company = None
+        if is_autosave_or_draft and not was_already_published:
+            card.is_published = False
         card.save()
+
+        insufficient_reseller_balance = False
+        req_reseller = _get_request_reseller(request)
+        if (
+            req_reseller
+            and not is_autosave_or_draft
+            and not quota['is_enterprise']
+            and not was_already_published
+            and card.is_published
+        ):
+            from apps.resellers.models import GlobalResellerPricing
+            from apps.resellers.services import deduct_reseller_wallet, record_insufficient_balance_operation
+            reseller_pricing = GlobalResellerPricing.get_pricing()
+            idem_key = f"personal_card_{card.card_id}"
+            deducted, _, shortfall = deduct_reseller_wallet(
+                reseller_id=req_reseller.id,
+                amount=reseller_pricing.personal_card_deduction,
+                category='personal_card_deduction',
+                idempotency_key=idem_key,
+                reference_type='business_card',
+                reference_id=card.card_id,
+                description=f"Personal card published: {card.business_name}",
+            )
+            if not deducted:
+                card.is_published = False
+                card.save(update_fields=['is_published'])
+                insufficient_reseller_balance = True
+                record_insufficient_balance_operation(
+                    reseller=req_reseller,
+                    customer=request.user,
+                    operation_type='personal_card_publish',
+                    required_amount=reseller_pricing.personal_card_deduction,
+                    shortfall=shortfall,
+                    idempotency_key=idem_key,
+                    business_card=card,
+                    slots_count=1,
+                    customer_payment_reference=request.POST.get('razorpay_payment_id', ''),
+                    purchase_label=f"Personal Card Publish ({card.business_name})",
+                )
 
         # Auto-create and link platform subdomain Domain record if hosted on a production domain
         try:
@@ -2020,6 +2187,13 @@ def card_builder(request, card_id=None):
                 'slug': card.slug,
                 'saved_at': timezone.now().strftime('%I:%M %p')
             })
+
+        if insufficient_reseller_balance:
+            messages.warning(
+                request,
+                'Publishing is temporarily unavailable. Your card has been saved as a draft.',
+            )
+            return redirect('card_list')
 
         if target_card and not request.POST.get('razorpay_payment_id') and not quota['is_enterprise']:
             if request.POST.get('action_publish_nfc') or request.POST.get('publish_nfc') == 'true':
@@ -2542,7 +2716,7 @@ def card_preview(request, card_id):
         'qr_data_uri': qr_data_uri,
         'timestamp': int(time.time()),
         'card_yt_video_id': card_yt_video_id,
-        'pricing': PlatformPricing.get_pricing(),
+        'pricing': get_effective_pricing(request),
         'enterprise_quota': _get_enterprise_quota(request.user) if request.user.is_authenticated else None,
     })
 

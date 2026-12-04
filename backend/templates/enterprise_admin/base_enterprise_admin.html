@@ -519,8 +519,33 @@
       <span class="sidebar-section-title">Reseller Platform</span>
       <ul class="sidebar-nav-list">
         <li>
+          <a href="{% url 'superadmin_resellers_list' %}" class="sidebar-nav-link {% if active_ent_menu == 'reseller_list' %}active{% endif %}">
+            <i class="bi bi-shop-window text-success"></i> Resellers
+          </a>
+        </li>
+        <li>
           <a href="{% url 'superadmin_publishing_requests' %}" class="sidebar-nav-link {% if active_ent_menu == 'reseller_publishing' %}active{% endif %}">
             <i class="bi bi-globe-americas text-info"></i> Website Publishing Requests
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'superadmin_reseller_pricing' %}" class="sidebar-nav-link {% if active_ent_menu == 'reseller_pricing' %}active{% endif %}">
+            <i class="bi bi-currency-rupee text-warning"></i> Global Reseller Pricing
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'superadmin_reseller_wallets' %}" class="sidebar-nav-link {% if active_ent_menu == 'reseller_wallets' %}active{% endif %}">
+            <i class="bi bi-wallet2 text-success"></i> Wallets &amp; Transactions
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'superadmin_reseller_domains' %}" class="sidebar-nav-link {% if active_ent_menu == 'reseller_domains' %}active{% endif %}">
+            <i class="bi bi-link-45deg text-info"></i> Reseller Domains
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'superadmin_reseller_analytics' %}" class="sidebar-nav-link {% if active_ent_menu == 'reseller_analytics' %}active{% endif %}">
+            <i class="bi bi-bar-chart-line text-warning"></i> Reseller Analytics
           </a>
         </li>
       </ul>

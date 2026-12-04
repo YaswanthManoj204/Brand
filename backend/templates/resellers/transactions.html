@@ -5,9 +5,56 @@
 
 {% block content %}
 <div class="card border-0 shadow-sm rounded-4 p-4">
-  <h6 class="fw-bold mb-2">Recharge &amp; Deduction Ledger</h6>
-  <p class="text-muted small mb-0">
-    Full recharge and per-card/slot deduction transaction history will be enabled in Phase 5.
-  </p>
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h6 class="fw-bold mb-0">Recharge &amp; Deduction Ledger</h6>
+    <div class="d-flex gap-1 flex-wrap">
+      <a href="?type=all" class="btn btn-sm rounded-pill {% if tx_filter == 'all' %}btn-dark{% else %}btn-outline-secondary{% endif %}">All</a>
+      <a href="?type=recharge" class="btn btn-sm rounded-pill {% if tx_filter == 'recharge' %}btn-success{% else %}btn-outline-secondary{% endif %}">Recharges</a>
+      <a href="?type=deduction" class="btn btn-sm rounded-pill {% if tx_filter == 'deduction' %}btn-danger{% else %}btn-outline-secondary{% endif %}">Deductions</a>
+    </div>
+  </div>
+
+  {% if transactions %}
+  <div class="table-responsive">
+    <table class="table align-middle table-sm mb-0">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Type</th>
+          <th>Category</th>
+          <th>Description</th>
+          <th>Amount</th>
+          <th>Balance After</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for tx in transactions %}
+        <tr>
+          <td class="small text-muted">{{ tx.created_at|date:"d M Y, H:i" }}</td>
+          <td>
+            {% if tx.tx_type == 'credit' %}
+              <span class="badge bg-success-subtle text-success">Credit</span>
+            {% else %}
+              <span class="badge bg-danger-subtle text-danger">Debit</span>
+            {% endif %}
+          </td>
+          <td class="small">{{ tx.get_category_display }}</td>
+          <td class="small">{{ tx.description }}</td>
+          <td class="fw-bold {% if tx.tx_type == 'credit' %}text-success{% else %}text-danger{% endif %}">
+            {% if tx.tx_type == 'credit' %}+{% else %}-{% endif %}₹{{ tx.amount }}
+          </td>
+          <td class="small fw-semibold">₹{{ tx.balance_after }}</td>
+          <td>
+            <span class="badge bg-light text-dark border">{{ tx.get_status_display }}</span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="text-muted small mb-0">No wallet transactions recorded yet.</p>
+  {% endif %}
 </div>
 {% endblock %}

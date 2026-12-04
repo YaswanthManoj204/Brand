@@ -1,8 +1,21 @@
+from decimal import Decimal
+import json
 from unittest.mock import patch
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
-from .models import ResellerAccount, ResellerCustomer, WebsitePublishingRequest
+from apps.cards.models import BusinessCard
+from .models import (
+    GlobalPricingHistory,
+    GlobalResellerPricing,
+    PendingPublishOperation,
+    ResellerAccount,
+    ResellerCustomer,
+    ResellerPaymentGatewayConfig,
+    ResellerWalletTransaction,
+    WebsitePublishingRequest,
+)
+from .services import compute_razorpay_signature, deduct_reseller_wallet
 
 
 class Phase2ResellerAccountTests(TestCase):
@@ -359,3 +372,354 @@ class Phase4WhiteLabelWebsiteAndIsolationTests(TestCase):
         cust_a = self.client.get(reverse('reseller_customers'))
         self.assertEqual(cust_a.status_code, 200)
         self.assertContains(cust_a, 'Cust One')
+
+
+class Phase5WalletAndGlobalPricingTests(TestCase):
+    def setUp(self):
+        self.admin_user = User.objects.create_superuser(
+            username='superadmin5',
+            email='admin5@smartb.com',
+            password='AdminPassword123!',
+        )
+        self.reseller_user = User.objects.create_user(
+            username='res_wallet',
+            email='wallet@codex.in',
+            password='Password123!',
+        )
+        self.reseller = ResellerAccount.objects.create(
+            user=self.reseller_user,
+            full_name='Wallet Owner',
+            business_name='Codex Wallet',
+            email='wallet@codex.in',
+            phone='+91 9000000010',
+            subdomain='codexw',
+            publishing_status='live',
+            brand_name='Codex Wallet',
+        )
+
+    def test_test_razorpay_wallet_recharge_verification_and_idempotency(self):
+        self.client.post(reverse('reseller_login'), {
+            'email': 'wallet@codex.in',
+            'password': 'Password123!',
+        })
+
+        # 1. Create order
+        ord_res = self.client.post(
+            reverse('reseller_wallet_create_order'),
+            data=json.dumps({'amount': '1000'}),
+            content_type='application/json',
+        )
+        self.assertEqual(ord_res.status_code, 200)
+        data = ord_res.json()
+        order_id = data['order_id']
+        pay_id = data['test_payment_id']
+        sig = data['test_signature']
+
+        # 2. Failed outcome or bad signature must NOT credit wallet
+        bad_sig = self.client.post(
+            reverse('reseller_wallet_verify'),
+            data=json.dumps({
+                'razorpay_order_id': order_id,
+                'razorpay_payment_id': pay_id,
+                'razorpay_signature': 'invalid_sig',
+                'outcome': 'success',
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(bad_sig.status_code, 400)
+        self.reseller.refresh_from_db()
+        self.assertEqual(self.reseller.wallet_balance, Decimal('0.00'))
+
+        # 3. Valid signature credits wallet
+        ok_res = self.client.post(
+            reverse('reseller_wallet_verify'),
+            data=json.dumps({
+                'razorpay_order_id': order_id,
+                'razorpay_payment_id': pay_id,
+                'razorpay_signature': sig,
+                'outcome': 'success',
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(ok_res.status_code, 200)
+        self.reseller.refresh_from_db()
+        self.assertEqual(self.reseller.wallet_balance, Decimal('1000.00'))
+
+        # 4. Duplicate verify call does NOT double-credit
+        dup_res = self.client.post(
+            reverse('reseller_wallet_verify'),
+            data=json.dumps({
+                'razorpay_order_id': order_id,
+                'razorpay_payment_id': pay_id,
+                'razorpay_signature': sig,
+                'outcome': 'success',
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(dup_res.status_code, 200)
+        self.assertEqual(dup_res.json()['status'], 'already_processed')
+        self.reseller.refresh_from_db()
+        self.assertEqual(self.reseller.wallet_balance, Decimal('1000.00'))
+
+    def test_payment_gateway_toggles_and_api_config(self):
+        self.client.post(reverse('reseller_login'), {
+            'email': 'wallet@codex.in',
+            'password': 'Password123!',
+        })
+        res = self.client.post(reverse('reseller_wallet'), {
+            'action': 'save_gateway_config',
+            'active_gateway': 'cashfree',
+            'razorpay_enabled': 'on',
+            'razorpay_test_mode': 'on',
+            'razorpay_key_id': 'rzp_test_custom123',
+            'cashfree_enabled': 'on',
+            'cashfree_app_id': 'cf_app_999',
+        })
+        self.assertRedirects(res, reverse('reseller_wallet'))
+        cfg = ResellerPaymentGatewayConfig.objects.get(reseller=self.reseller)
+        self.assertEqual(cfg.active_gateway, 'cashfree')
+        self.assertTrue(cfg.cashfree_enabled)
+        self.assertEqual(cfg.razorpay_key_id, 'rzp_test_custom123')
+
+    def test_global_pricing_and_qualifying_card_deductions_no_draft_or_edit_charge(self):
+        # Super Admin updates global pricing
+        self.client.force_login(self.admin_user)
+        pr_res = self.client.post(reverse('superadmin_reseller_pricing'), {
+            'personal_card_deduction': '350',
+            'enterprise_slot_deduction': '500',
+            'low_balance_threshold': '200',
+            'note': 'Phase 5 test rate',
+        })
+        self.assertRedirects(pr_res, reverse('superadmin_reseller_pricing'))
+        self.assertEqual(GlobalResellerPricing.get_pricing().personal_card_deduction, Decimal('350.00'))
+        self.assertEqual(GlobalPricingHistory.objects.count(), 1)
+
+        # Credit reseller wallet with 600
+        self.reseller.wallet_balance = Decimal('600.00')
+        self.reseller.save()
+
+        # Customer signs up on codexw.localhost
+        self.client.logout()
+        self.client.post('/signup/', {
+            'full_name': 'Buyer One',
+            'email': 'buyer1@example.com',
+            'username': 'buyer1',
+            'password': 'Password123!',
+            'confirm_password': 'Password123!',
+        }, HTTP_HOST='codexw.localhost:8000')
+
+        # 1. Saving a draft does NOT deduct wallet
+        self.client.post('/card/create/', {
+            'business_name': 'Draft Biz',
+            'owner_name': 'Buyer One',
+            'save_draft': '1',
+        }, HTTP_HOST='codexw.localhost:8000')
+        self.reseller.refresh_from_db()
+        self.assertEqual(self.reseller.wallet_balance, Decimal('600.00'))
+
+        # 2. Publishing a new personal card deducts ₹350 once
+        self.client.post('/card/create/', {
+            'business_name': 'Live Biz',
+            'owner_name': 'Buyer One',
+            'razorpay_payment_id': 'pay_cust_1',
+        }, HTTP_HOST='codexw.localhost:8000')
+        self.reseller.refresh_from_db()
+        self.assertEqual(self.reseller.wallet_balance, Decimal('250.00'))
+        live_card = BusinessCard.objects.get(business_name='Live Biz')
+        self.assertTrue(live_card.is_published)
+
+        # 3. Editing an already-published card does NOT deduct again
+        self.client.post(f'/card/edit/{live_card.card_id}/', {
+            'business_name': 'Live Biz Updated',
+            'owner_name': 'Buyer One',
+        }, HTTP_HOST='codexw.localhost:8000')
+        self.reseller.refresh_from_db()
+        self.assertEqual(self.reseller.wallet_balance, Decimal('250.00'))
+
+        # 4. Second customer signs up and tries to publish a new personal card (needs ₹350, balance ₹250) -> blocked, saved as draft
+        self.client.get('/logout/', HTTP_HOST='codexw.localhost:8000')
+        self.client.post('/signup/', {
+            'full_name': 'Buyer Two',
+            'email': 'buyer2@example.com',
+            'username': 'buyer2',
+            'password': 'Password123!',
+            'confirm_password': 'Password123!',
+        }, HTTP_HOST='codexw.localhost:8000')
+        self.client.post('/card/create/', {
+            'business_name': 'Blocked Biz',
+            'owner_name': 'Buyer Two',
+            'razorpay_payment_id': 'pay_cust_2',
+        }, HTTP_HOST='codexw.localhost:8000')
+        self.reseller.refresh_from_db()
+        self.assertEqual(self.reseller.wallet_balance, Decimal('250.00'))
+        blocked_card = BusinessCard.objects.get(business_name='Blocked Biz')
+        self.assertFalse(blocked_card.is_published)
+
+        # 5. Direct deduction idempotency check
+        ok, _, _ = deduct_reseller_wallet(
+            reseller_id=self.reseller.id,
+            amount=Decimal('100.00'),
+            category='enterprise_slot_deduction',
+            idempotency_key='idem_ent_1',
+            description='Test slot',
+        )
+        self.assertTrue(ok)
+        ok2, _, _ = deduct_reseller_wallet(
+            reseller_id=self.reseller.id,
+            amount=Decimal('100.00'),
+            category='enterprise_slot_deduction',
+            idempotency_key='idem_ent_1',
+            description='Test slot',
+        )
+        self.assertTrue(ok2)
+        self.reseller.refresh_from_db()
+        self.assertEqual(self.reseller.wallet_balance, Decimal('150.00'))
+
+    def test_reseller_can_customize_customer_page_pricing(self):
+        self.client.post(reverse('reseller_login'), {
+            'email': 'wallet@codex.in',
+            'password': 'Password123!',
+        })
+        res = self.client.post(reverse('reseller_pricing'), {
+            'personal_digital_price': '1499',
+            'personal_nfc_price': '1999',
+            'enterprise_5_digital_price': '4995',
+            'enterprise_10_digital_price': '9990',
+            'enterprise_15_digital_price': '14985',
+            'enterprise_5_nfc_price': '6999',
+            'enterprise_10_nfc_price': '12999',
+            'enterprise_15_nfc_price': '17999',
+            'enterprise_extra_card_price': '999',
+        })
+        self.assertRedirects(res, reverse('reseller_pricing'))
+
+        choose_reseller = self.client.get('/card/choose/', HTTP_HOST='codexw.localhost:8000')
+        self.assertEqual(choose_reseller.status_code, 200)
+        self.assertContains(choose_reseller, '1499')
+
+        choose_main = self.client.get('/card/choose/', HTTP_HOST='localhost:8000')
+        self.assertEqual(choose_main.status_code, 200)
+        self.assertNotContains(choose_main, '1499')
+
+
+class Phase6And7PendingResumeAndSuperAdminTests(TestCase):
+    def setUp(self):
+        self.admin_user = User.objects.create_superuser(
+            username='superadmin67',
+            email='admin67@smartb.com',
+            password='AdminPassword123!',
+        )
+        self.reseller_user = User.objects.create_user(
+            username='res_p6',
+            email='p6@codex.in',
+            password='Password123!',
+        )
+        self.reseller = ResellerAccount.objects.create(
+            user=self.reseller_user,
+            full_name='Phase Six',
+            business_name='Codex Phase6',
+            email='p6@codex.in',
+            phone='+91 9000000099',
+            subdomain='codexp6',
+            publishing_status='live',
+            brand_name='Codex Phase6',
+            wallet_balance=Decimal('100.00'),
+        )
+
+    def test_insufficient_balance_saves_pending_and_resumes_after_recharge_without_double_deduction(self):
+        # Customer signs up and tries to publish a Personal card (needs ₹300, reseller has ₹100)
+        self.client.post('/signup/', {
+            'full_name': 'Pending Buyer',
+            'email': 'pending@example.com',
+            'username': 'pendingbuyer',
+            'password': 'Password123!',
+            'confirm_password': 'Password123!',
+        }, HTTP_HOST='codexp6.localhost:8000')
+
+        res = self.client.post('/card/create/', {
+            'business_name': 'Pending Card Co',
+            'owner_name': 'Pending Buyer',
+            'razorpay_payment_id': 'pay_cust_pending_1',
+        }, HTTP_HOST='codexp6.localhost:8000')
+        self.assertEqual(res.status_code, 302)
+
+        card = BusinessCard.objects.get(business_name='Pending Card Co')
+        self.assertFalse(card.is_published)
+        self.reseller.refresh_from_db()
+        self.assertEqual(self.reseller.wallet_balance, Decimal('100.00'))
+
+        op = PendingPublishOperation.objects.get(reseller=self.reseller, business_card=card)
+        self.assertEqual(op.status, 'pending')
+        self.assertEqual(op.shortfall_amount, Decimal('200.00'))
+
+        # Reseller logs in and recharges ₹500 via Test Razorpay -> wallet becomes ₹600 - ₹300 = ₹300, card becomes published!
+        self.client.post(reverse('reseller_login'), {
+            'email': 'p6@codex.in',
+            'password': 'Password123!',
+        })
+        ord_res = self.client.post(
+            reverse('reseller_wallet_create_order'),
+            data=json.dumps({'amount': '500'}),
+            content_type='application/json',
+        ).json()
+        ver_res = self.client.post(
+            reverse('reseller_wallet_verify'),
+            data=json.dumps({
+                'razorpay_order_id': ord_res['order_id'],
+                'razorpay_payment_id': ord_res['test_payment_id'],
+                'razorpay_signature': ord_res['test_signature'],
+                'outcome': 'success',
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(ver_res.status_code, 200)
+        self.assertEqual(ver_res.json()['resumed_operations'], 1)
+
+        card.refresh_from_db()
+        op.refresh_from_db()
+        self.reseller.refresh_from_db()
+        self.assertTrue(card.is_published)
+        self.assertEqual(op.status, 'completed')
+        self.assertEqual(self.reseller.wallet_balance, Decimal('300.00'))
+
+        # Re-verifying does not double-deduct
+        self.client.post(
+            reverse('reseller_wallet_verify'),
+            data=json.dumps({
+                'razorpay_order_id': ord_res['order_id'],
+                'razorpay_payment_id': ord_res['test_payment_id'],
+                'razorpay_signature': ord_res['test_signature'],
+                'outcome': 'success',
+            }),
+            content_type='application/json',
+        )
+        self.reseller.refresh_from_db()
+        self.assertEqual(self.reseller.wallet_balance, Decimal('300.00'))
+
+    def test_superadmin_reseller_management_wallets_domains_and_analytics(self):
+        self.client.force_login(self.admin_user)
+        for name in [
+            'superadmin_resellers_list',
+            'superadmin_reseller_wallets',
+            'superadmin_reseller_domains',
+            'superadmin_reseller_analytics',
+        ]:
+            r = self.client.get(reverse(name))
+            self.assertEqual(r.status_code, 200, f"{name} failed")
+            self.assertContains(r, 'Codex Phase6' if name != 'superadmin_reseller_analytics' else 'Total Resellers')
+
+        # Suspend and reactivate from Super Admin Resellers List
+        self.client.post(reverse('superadmin_resellers_list'), {
+            'reseller_id': self.reseller.id,
+            'action': 'suspend',
+        })
+        self.reseller.refresh_from_db()
+        self.assertTrue(self.reseller.is_suspended)
+
+        self.client.post(reverse('superadmin_resellers_list'), {
+            'reseller_id': self.reseller.id,
+            'action': 'reactivate',
+        })
+        self.reseller.refresh_from_db()
+        self.assertFalse(self.reseller.is_suspended)
+        self.assertEqual(self.reseller.publishing_status, 'draft')

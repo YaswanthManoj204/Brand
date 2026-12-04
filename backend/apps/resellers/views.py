@@ -1,6 +1,8 @@
+import json
 import re
 import socket
 import uuid
+from decimal import Decimal, InvalidOperation
 from functools import wraps
 from django.conf import settings
 from django.contrib import messages
@@ -9,6 +11,8 @@ from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import transaction
+from django.db.models import Sum
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.text import slugify
@@ -17,7 +21,25 @@ from apps.cards.models import BusinessCard, EnterpriseCompany, UserPlan
 from apps.domains.middleware import RESERVED_SUBDOMAINS
 from apps.domains.models import Domain
 from apps.frontend.views import dashboard_auth_required
-from .models import ResellerAccount, ResellerCustomer, ResellerNotification, WebsitePublishingRequest
+from .models import (
+    GlobalPricingHistory,
+    GlobalResellerPricing,
+    PendingPublishOperation,
+    ResellerAccount,
+    ResellerCustomer,
+    ResellerCustomerPricing,
+    ResellerNotification,
+    ResellerPaymentGatewayConfig,
+    ResellerWalletTransaction,
+    WebsitePublishingRequest,
+)
+from .services import (
+    compute_razorpay_signature,
+    credit_reseller_wallet,
+    get_platform_razorpay_credentials,
+    process_pending_operations_for_reseller,
+    verify_razorpay_signature,
+)
 
 
 HEX_COLOR_RE = re.compile(r'^#[0-9A-Fa-f]{6}$')
@@ -237,11 +259,14 @@ def reseller_overview(request):
     enterprise_slots_count = sum(
         c.card_quota for c in EnterpriseCompany.objects.filter(reseller=reseller)
     )
+    recent_txs = list(
+        ResellerWalletTransaction.objects.filter(reseller=reseller, status='success')[:5]
+    )
     ctx.update({
         'personal_cards_count': personal_cards_count,
         'enterprise_slots_count': enterprise_slots_count,
         'customers_count': ResellerCustomer.objects.filter(reseller=reseller).count(),
-        'recent_transactions': [],
+        'recent_transactions': recent_txs,
     })
     return render(request, 'resellers/overview.html', ctx)
 
@@ -468,15 +493,242 @@ def reseller_domains(request):
 @reseller_required
 def reseller_wallet(request):
     reseller = request.reseller_account
+    gateway_config, _ = ResellerPaymentGatewayConfig.objects.get_or_create(reseller=reseller)
+
+    if request.method == 'POST':
+        action = request.POST.get('action', '')
+        if action == 'save_gateway_config':
+            active_gw = (request.POST.get('active_gateway') or 'razorpay').strip()
+            if active_gw not in ('razorpay', 'cashfree', 'stripe', 'manual'):
+                active_gw = 'razorpay'
+
+            gateway_config.active_gateway = active_gw
+            gateway_config.razorpay_enabled = request.POST.get('razorpay_enabled') == 'on'
+            gateway_config.razorpay_test_mode = request.POST.get('razorpay_test_mode') == 'on'
+            gateway_config.razorpay_key_id = (request.POST.get('razorpay_key_id') or '').strip()
+            if request.POST.get('razorpay_key_secret'):
+                gateway_config.razorpay_key_secret = request.POST.get('razorpay_key_secret').strip()
+
+            gateway_config.cashfree_enabled = request.POST.get('cashfree_enabled') == 'on'
+            gateway_config.cashfree_app_id = (request.POST.get('cashfree_app_id') or '').strip()
+            if request.POST.get('cashfree_secret_key'):
+                gateway_config.cashfree_secret_key = request.POST.get('cashfree_secret_key').strip()
+
+            gateway_config.stripe_enabled = request.POST.get('stripe_enabled') == 'on'
+            gateway_config.stripe_publishable_key = (request.POST.get('stripe_publishable_key') or '').strip()
+            if request.POST.get('stripe_secret_key'):
+                gateway_config.stripe_secret_key = request.POST.get('stripe_secret_key').strip()
+
+            gateway_config.save()
+            messages.success(request, 'Customer payment gateway settings saved successfully.')
+            return redirect('reseller_wallet')
+
+    pricing = GlobalResellerPricing.get_pricing()
+    txs = ResellerWalletTransaction.objects.filter(reseller=reseller, status='success')
+    total_recharge = txs.filter(tx_type='credit').aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
+    total_deduction = txs.filter(tx_type='debit').aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
+    rzp_key_id, _, rzp_test_mode = get_platform_razorpay_credentials()
+
     ctx = _base_reseller_context(reseller, active_nav='wallet')
+    ctx.update({
+        'pricing': pricing,
+        'gateway_config': gateway_config,
+        'total_recharge': total_recharge,
+        'total_deduction': total_deduction,
+        'is_low_balance': reseller.wallet_balance <= pricing.low_balance_threshold,
+        'pending_operations': list(
+            PendingPublishOperation.objects.select_related('customer', 'business_card', 'enterprise_company')
+            .filter(reseller=reseller, status='pending')
+        ),
+        'recent_transactions': list(ResellerWalletTransaction.objects.filter(reseller=reseller)[:10]),
+        'razorpay_key_id': rzp_key_id,
+        'razorpay_test_mode': rzp_test_mode,
+    })
     return render(request, 'resellers/wallet.html', ctx)
+
+
+@reseller_required
+@require_POST
+def reseller_wallet_create_order(request):
+    reseller = request.reseller_account
+    try:
+        payload = json.loads(request.body.decode('utf-8')) if request.content_type == 'application/json' else request.POST
+    except Exception:
+        payload = request.POST
+
+    raw_amount = str(payload.get('amount') or '').strip()
+    try:
+        amount = Decimal(raw_amount).quantize(Decimal('0.01'))
+    except (InvalidOperation, TypeError):
+        return JsonResponse({'error': 'Please enter a valid recharge amount.'}, status=400)
+
+    if amount < Decimal('100.00') or amount > Decimal('500000.00'):
+        return JsonResponse({'error': 'Recharge amount must be between ₹100 and ₹5,00,000.'}, status=400)
+
+    key_id, _, is_test_mode = get_platform_razorpay_credentials()
+    order_id = f"order_test_{uuid.uuid4().hex[:14]}" if is_test_mode else f"order_{uuid.uuid4().hex[:14]}"
+    idempotency_key = f"rzp_recharge_{order_id}"
+
+    ResellerWalletTransaction.objects.create(
+        reseller=reseller,
+        tx_type='credit',
+        category='recharge',
+        amount=amount,
+        balance_before=reseller.wallet_balance,
+        balance_after=reseller.wallet_balance,
+        status='pending',
+        idempotency_key=idempotency_key,
+        gateway='razorpay_test' if is_test_mode else 'razorpay',
+        razorpay_order_id=order_id,
+        description=f'Wallet Recharge (Order {order_id})',
+    )
+
+    response_data = {
+        'order_id': order_id,
+        'amount_inr': float(amount),
+        'amount_paise': int(amount * 100),
+        'key_id': key_id,
+        'is_test_mode': is_test_mode,
+        'reseller_name': reseller.full_name,
+        'reseller_email': reseller.email,
+        'reseller_phone': reseller.phone,
+    }
+    if is_test_mode:
+        # Provide deterministic test payment id + HMAC signature for Test Razorpay Modal simulation
+        test_payment_id = f"pay_test_{uuid.uuid4().hex[:14]}"
+        response_data['test_payment_id'] = test_payment_id
+        response_data['test_signature'] = compute_razorpay_signature(order_id, test_payment_id)
+
+    return JsonResponse(response_data)
+
+
+@reseller_required
+@require_POST
+def reseller_wallet_verify(request):
+    reseller = request.reseller_account
+    try:
+        payload = json.loads(request.body.decode('utf-8')) if request.content_type == 'application/json' else request.POST
+    except Exception:
+        payload = request.POST
+
+    order_id = (payload.get('razorpay_order_id') or '').strip()
+    payment_id = (payload.get('razorpay_payment_id') or '').strip()
+    signature = (payload.get('razorpay_signature') or '').strip()
+    outcome = (payload.get('outcome') or 'success').strip().lower()
+
+    pending_tx = ResellerWalletTransaction.objects.filter(
+        reseller=reseller,
+        razorpay_order_id=order_id,
+    ).first()
+    if not pending_tx:
+        return JsonResponse({'error': 'Recharge order not found.'}, status=404)
+
+    if pending_tx.status == 'success':
+        return JsonResponse({
+            'status': 'already_processed',
+            'wallet_balance': str(reseller.wallet_balance),
+            'message': 'This recharge has already been credited.',
+        })
+
+    if outcome == 'failed':
+        pending_tx.status = 'failed'
+        pending_tx.description = f'Failed Wallet Recharge (Order {order_id})'
+        pending_tx.save(update_fields=['status', 'description'])
+        return JsonResponse({'error': 'Payment failed. Wallet was not credited.'}, status=400)
+
+    if not verify_razorpay_signature(order_id, payment_id, signature):
+        pending_tx.status = 'failed'
+        pending_tx.description = f'Invalid Signature (Order {order_id})'
+        pending_tx.save(update_fields=['status', 'description'])
+        return JsonResponse({'error': 'Payment signature verification failed.'}, status=400)
+
+    credited, tx = credit_reseller_wallet(
+        reseller_id=reseller.id,
+        amount=pending_tx.amount,
+        idempotency_key=pending_tx.idempotency_key,
+        category='recharge',
+        gateway=pending_tx.gateway,
+        razorpay_order_id=order_id,
+        razorpay_payment_id=payment_id,
+        razorpay_signature=signature,
+        description=f'Razorpay Wallet Recharge ({payment_id})',
+    )
+    resumed_count = process_pending_operations_for_reseller(reseller.id)
+    reseller.refresh_from_db()
+    if credited:
+        ResellerNotification.objects.create(
+            reseller=reseller,
+            title='Wallet Recharged',
+            message=(
+                f'₹{tx.amount} has been credited to your wallet. New balance: ₹{reseller.wallet_balance}.'
+                + (f' Resumed {resumed_count} pending publishing operation(s).' if resumed_count else '')
+            ),
+            notification_type='success',
+            action_url='/reseller/wallet/',
+        )
+
+    return JsonResponse({
+        'status': 'credited' if credited else 'already_processed',
+        'wallet_balance': str(reseller.wallet_balance),
+        'credited_amount': str(tx.amount),
+        'resumed_operations': resumed_count,
+    })
 
 
 @reseller_required
 def reseller_transactions(request):
     reseller = request.reseller_account
+    tx_filter = (request.GET.get('type') or 'all').strip()
+    qs = ResellerWalletTransaction.objects.filter(reseller=reseller)
+    if tx_filter == 'recharge':
+        qs = qs.filter(tx_type='credit')
+    elif tx_filter == 'deduction':
+        qs = qs.filter(tx_type='debit')
+
     ctx = _base_reseller_context(reseller, active_nav='transactions')
+    ctx.update({
+        'transactions': qs,
+        'tx_filter': tx_filter,
+    })
     return render(request, 'resellers/transactions.html', ctx)
+
+
+@reseller_required
+def reseller_pricing(request):
+    reseller = request.reseller_account
+    cust_pricing = ResellerCustomerPricing.get_for_reseller(reseller)
+    global_pricing = GlobalResellerPricing.get_pricing()
+
+    if request.method == 'POST':
+        fields = [
+            'personal_digital_price',
+            'personal_nfc_price',
+            'enterprise_5_digital_price',
+            'enterprise_10_digital_price',
+            'enterprise_15_digital_price',
+            'enterprise_5_nfc_price',
+            'enterprise_10_nfc_price',
+            'enterprise_15_nfc_price',
+            'enterprise_extra_card_price',
+        ]
+        try:
+            for f in fields:
+                val = int(request.POST.get(f, getattr(cust_pricing, f)))
+                if val < 0:
+                    raise ValueError('Price cannot be negative')
+                setattr(cust_pricing, f, val)
+            cust_pricing.save()
+            messages.success(request, 'Your customer-facing page pricing has been updated.')
+        except (TypeError, ValueError):
+            messages.error(request, 'Please enter valid whole-number prices (INR).')
+        return redirect('reseller_pricing')
+
+    ctx = _base_reseller_context(reseller, active_nav='pricing')
+    ctx.update({
+        'cust_pricing': cust_pricing,
+        'global_pricing': global_pricing,
+    })
+    return render(request, 'resellers/pricing.html', ctx)
 
 
 @reseller_required
@@ -665,3 +917,130 @@ def superadmin_publishing_request_action(request, req_id):
         messages.success(request, f'Reactivated {reseller.business_name}.')
 
     return redirect('superadmin_publishing_requests')
+
+
+@dashboard_auth_required
+def superadmin_reseller_pricing(request):
+    pricing = GlobalResellerPricing.get_pricing()
+    if request.method == 'POST':
+        try:
+            personal_fee = Decimal((request.POST.get('personal_card_deduction') or '').strip()).quantize(Decimal('0.01'))
+            enterprise_fee = Decimal((request.POST.get('enterprise_slot_deduction') or '').strip()).quantize(Decimal('0.01'))
+            low_threshold = Decimal((request.POST.get('low_balance_threshold') or '500').strip()).quantize(Decimal('0.01'))
+        except (InvalidOperation, TypeError):
+            messages.error(request, 'Please enter valid numeric amounts.')
+            return redirect('superadmin_reseller_pricing')
+
+        if personal_fee < Decimal('0.00') or enterprise_fee < Decimal('0.00') or low_threshold < Decimal('0.00'):
+            messages.error(request, 'Amounts cannot be negative.')
+            return redirect('superadmin_reseller_pricing')
+
+        note = (request.POST.get('note') or '').strip()
+        pricing.personal_card_deduction = personal_fee
+        pricing.enterprise_slot_deduction = enterprise_fee
+        pricing.low_balance_threshold = low_threshold
+        pricing.updated_by = request.user
+        pricing.save()
+
+        GlobalPricingHistory.objects.create(
+            personal_card_deduction=personal_fee,
+            enterprise_slot_deduction=enterprise_fee,
+            changed_by=request.user,
+            note=note[:255] or 'Updated global platform deduction rates',
+        )
+        messages.success(request, 'Global reseller deduction pricing updated for all active resellers.')
+        return redirect('superadmin_reseller_pricing')
+
+    history = GlobalPricingHistory.objects.select_related('changed_by').all()[:20]
+    return render(request, 'resellers/superadmin_pricing.html', {
+        'active_ent_menu': 'reseller_pricing',
+        'pricing': pricing,
+        'history': history,
+    })
+
+
+@dashboard_auth_required
+def superadmin_resellers_list(request):
+    resellers = ResellerAccount.objects.select_related('user').all()
+    if request.method == 'POST':
+        reseller_id = request.POST.get('reseller_id')
+        action = request.POST.get('action')
+        target = get_object_or_404(ResellerAccount, pk=reseller_id)
+        if action == 'suspend':
+            target.is_suspended = True
+            target.publishing_status = 'suspended'
+            target.save(update_fields=['is_suspended', 'publishing_status', 'updated_at'])
+            ResellerNotification.objects.create(
+                reseller=target,
+                title='Account Suspended',
+                message='Your reseller account has been suspended by SmartB Super Admin.',
+                notification_type='danger',
+            )
+            messages.warning(request, f'Suspended reseller {target.business_name}.')
+        elif action == 'reactivate':
+            target.is_suspended = False
+            target.publishing_status = 'live' if target.published_at else 'draft'
+            target.save(update_fields=['is_suspended', 'publishing_status', 'updated_at'])
+            ResellerNotification.objects.create(
+                reseller=target,
+                title='Account Reactivated',
+                message='Your reseller account has been reactivated by SmartB Super Admin.',
+                notification_type='success',
+            )
+            messages.success(request, f'Reactivated reseller {target.business_name}.')
+        return redirect('superadmin_resellers_list')
+
+    return render(request, 'resellers/superadmin_resellers.html', {
+        'active_ent_menu': 'reseller_list',
+        'resellers': resellers,
+    })
+
+
+@dashboard_auth_required
+def superadmin_reseller_wallets(request):
+    resellers = ResellerAccount.objects.all().order_by('-wallet_balance')
+    transactions = ResellerWalletTransaction.objects.select_related('reseller').all()[:50]
+    return render(request, 'resellers/superadmin_wallets.html', {
+        'active_ent_menu': 'reseller_wallets',
+        'resellers': resellers,
+        'transactions': transactions,
+    })
+
+
+@dashboard_auth_required
+def superadmin_reseller_domains(request):
+    resellers = ResellerAccount.objects.all().order_by('-updated_at')
+    return render(request, 'resellers/superadmin_domains.html', {
+        'active_ent_menu': 'reseller_domains',
+        'resellers': resellers,
+    })
+
+
+@dashboard_auth_required
+def superadmin_reseller_analytics(request):
+    total_resellers = ResellerAccount.objects.count()
+    suspended_resellers = ResellerAccount.objects.filter(is_suspended=True).count()
+    active_resellers = ResellerAccount.objects.filter(is_suspended=False).count()
+    published_websites = ResellerAccount.objects.filter(publishing_status='live', is_suspended=False).count()
+    pending_requests = WebsitePublishingRequest.objects.filter(status__in=['pending_approval', 'under_review']).count()
+    active_custom_domains = ResellerAccount.objects.filter(domain_status='active').count()
+
+    success_txs = ResellerWalletTransaction.objects.filter(status='success')
+    total_recharges = success_txs.filter(tx_type='credit', category='recharge').aggregate(t=Sum('amount'))['t'] or Decimal('0.00')
+    total_deductions = success_txs.filter(tx_type='debit').aggregate(t=Sum('amount'))['t'] or Decimal('0.00')
+    personal_purchases = success_txs.filter(category='personal_card_deduction').count()
+    enterprise_slot_purchases = success_txs.filter(category='enterprise_slot_deduction').count()
+
+    return render(request, 'resellers/superadmin_analytics.html', {
+        'active_ent_menu': 'reseller_analytics',
+        'total_resellers': total_resellers,
+        'active_resellers': active_resellers,
+        'suspended_resellers': suspended_resellers,
+        'published_websites': published_websites,
+        'pending_requests': pending_requests,
+        'active_custom_domains': active_custom_domains,
+        'total_recharges': total_recharges,
+        'total_deductions': total_deductions,
+        'personal_purchases': personal_purchases,
+        'enterprise_slot_purchases': enterprise_slot_purchases,
+    })

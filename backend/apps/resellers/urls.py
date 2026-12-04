@@ -12,7 +12,10 @@ urlpatterns = [
     path('reseller/website/', views.reseller_website, name='reseller_website'),
     path('reseller/domains/', views.reseller_domains, name='reseller_domains'),
     path('reseller/wallet/', views.reseller_wallet, name='reseller_wallet'),
+    path('reseller/wallet/create-order/', views.reseller_wallet_create_order, name='reseller_wallet_create_order'),
+    path('reseller/wallet/verify/', views.reseller_wallet_verify, name='reseller_wallet_verify'),
     path('reseller/transactions/', views.reseller_transactions, name='reseller_transactions'),
+    path('reseller/pricing/', views.reseller_pricing, name='reseller_pricing'),
     path('reseller/customers/', views.reseller_customers, name='reseller_customers'),
     path('reseller/settings/', views.reseller_settings, name='reseller_settings'),
     path(
@@ -35,5 +38,30 @@ urlpatterns = [
         'enterprise-admin/resellers/preview/<int:reseller_id>/',
         views.superadmin_reseller_preview,
         name='superadmin_reseller_preview',
+    ),
+    path(
+        'enterprise-admin/resellers/pricing/',
+        views.superadmin_reseller_pricing,
+        name='superadmin_reseller_pricing',
+    ),
+    path(
+        'enterprise-admin/resellers/',
+        views.superadmin_resellers_list,
+        name='superadmin_resellers_list',
+    ),
+    path(
+        'enterprise-admin/resellers/wallets/',
+        views.superadmin_reseller_wallets,
+        name='superadmin_reseller_wallets',
+    ),
+    path(
+        'enterprise-admin/resellers/domains/',
+        views.superadmin_reseller_domains,
+        name='superadmin_reseller_domains',
+    ),
+    path(
+        'enterprise-admin/resellers/analytics/',
+        views.superadmin_reseller_analytics,
+        name='superadmin_reseller_analytics',
     ),
 ]

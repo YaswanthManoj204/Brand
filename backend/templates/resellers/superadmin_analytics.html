@@ -1,0 +1,70 @@
+{% extends 'enterprise_admin/base_enterprise_admin.html' %}
+
+{% block title %}Reseller Platform Analytics{% endblock %}
+
+{% block enterprise_content %}
+<div class="row g-3">
+  <div class="col-sm-6 col-lg-3">
+    <div class="card border-0 shadow-sm rounded-4 p-3">
+      <div class="text-muted small fw-semibold">Total Resellers</div>
+      <div class="fs-3 fw-bold text-dark">{{ total_resellers }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card border-0 shadow-sm rounded-4 p-3">
+      <div class="text-muted small fw-semibold">Active Resellers</div>
+      <div class="fs-3 fw-bold text-success">{{ active_resellers }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card border-0 shadow-sm rounded-4 p-3">
+      <div class="text-muted small fw-semibold">Suspended Resellers</div>
+      <div class="fs-3 fw-bold text-danger">{{ suspended_resellers }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card border-0 shadow-sm rounded-4 p-3">
+      <div class="text-muted small fw-semibold">Published Websites</div>
+      <div class="fs-3 fw-bold text-primary">{{ published_websites }}</div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-lg-3">
+    <div class="card border-0 shadow-sm rounded-4 p-3">
+      <div class="text-muted small fw-semibold">Pending Publishing Requests</div>
+      <div class="fs-3 fw-bold text-warning">{{ pending_requests }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card border-0 shadow-sm rounded-4 p-3">
+      <div class="text-muted small fw-semibold">Active Custom Domains</div>
+      <div class="fs-3 fw-bold text-info">{{ active_custom_domains }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card border-0 shadow-sm rounded-4 p-3">
+      <div class="text-muted small fw-semibold">Total Wallet Recharges</div>
+      <div class="fs-3 fw-bold text-success">₹{{ total_recharges }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="card border-0 shadow-sm rounded-4 p-3">
+      <div class="text-muted small fw-semibold">Total Wallet Deductions</div>
+      <div class="fs-3 fw-bold text-danger">₹{{ total_deductions }}</div>
+    </div>
+  </div>
+
+  <div class="col-sm-6">
+    <div class="card border-0 shadow-sm rounded-4 p-3">
+      <div class="text-muted small fw-semibold">Personal Card Purchases (Qualifying)</div>
+      <div class="fs-3 fw-bold text-dark">{{ personal_purchases }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6">
+    <div class="card border-0 shadow-sm rounded-4 p-3">
+      <div class="text-muted small fw-semibold">Enterprise Employee Slot Purchases</div>
+      <div class="fs-3 fw-bold text-dark">{{ enterprise_slot_purchases }}</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

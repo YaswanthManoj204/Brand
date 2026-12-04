@@ -1,14 +1,269 @@
 {% extends 'resellers/base_reseller.html' %}
 
 {% block title %}Wallet{% endblock %}
-{% block header_title %}Prepaid Reseller Wallet{% endblock %}
+{% block header_title %}Prepaid Reseller Wallet &amp; Payment Gateways{% endblock %}
 
 {% block content %}
-<div class="card border-0 shadow-sm rounded-4 p-4">
-  <div class="text-muted small fw-semibold mb-1">Current Wallet Balance</div>
-  <div class="fs-3 fw-bold text-success mb-2">₹{{ reseller.wallet_balance }}</div>
-  <p class="text-muted small mb-0">
-    Razorpay wallet recharge and global deduction tracking will be enabled in Phase 5.
-  </p>
+{% if is_low_balance %}
+<div class="alert alert-warning rounded-4 d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
+  <div>
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <strong>Low Wallet Balance:</strong> Your balance is ₹{{ reseller.wallet_balance }}. Recharge to keep customer card publishing active.
+  </div>
 </div>
+{% endif %}
+
+{% if pending_operations %}
+<div class="card border-danger border-2 shadow-sm rounded-4 p-4 mb-4">
+  <h6 class="fw-bold text-danger mb-2"><i class="bi bi-hourglass-split"></i> Pending Customer Purchases (Recharge Required)</h6>
+  <p class="small text-muted mb-3">These paid customer operations will resume automatically as soon as you recharge your wallet.</p>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Operation</th>
+          <th>Customer</th>
+          <th>Required</th>
+          <th>Shortfall</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for op in pending_operations %}
+        <tr>
+          <td class="small fw-semibold">{{ op.get_operation_type_display }} ({{ op.slots_count }}x)</td>
+          <td class="small">{{ op.customer.username }}</td>
+          <td class="small fw-bold">₹{{ op.required_amount }}</td>
+          <td class="small fw-bold text-danger">₹{{ op.shortfall_amount }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+      <div class="text-muted small fw-semibold">Current Wallet Balance</div>
+      <div class="fs-3 fw-bold text-success" id="walletBalanceDisplay">₹{{ reseller.wallet_balance }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+      <div class="text-muted small fw-semibold">Total Recharged</div>
+      <div class="fs-3 fw-bold text-dark">₹{{ total_recharge }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+      <div class="text-muted small fw-semibold">Total Deductions</div>
+      <div class="fs-3 fw-bold text-danger">₹{{ total_deduction }}</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+      <div class="text-muted small fw-semibold">Global Platform Rates</div>
+      <div class="small fw-bold text-dark mt-1">Personal Card: ₹{{ pricing.personal_card_deduction }}</div>
+      <div class="small fw-bold text-dark">Enterprise Slot: ₹{{ pricing.enterprise_slot_deduction }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Recharge Wallet (Test Razorpay) -->
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h6 class="fw-bold mb-0">Recharge Wallet</h6>
+        <span class="badge bg-info text-dark rounded-pill">Razorpay Test Mode</span>
+      </div>
+      <div class="mb-3">
+        <label class="form-label small fw-bold">Recharge Amount (INR)</label>
+        <input type="number" id="rechargeAmountInput" class="form-control form-control-lg" min="100" step="1" value="1000" required>
+        <div class="d-flex gap-2 flex-wrap mt-2">
+          <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill" onclick="document.getElementById('rechargeAmountInput').value=500">+ ₹500</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill" onclick="document.getElementById('rechargeAmountInput').value=1000">+ ₹1,000</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill" onclick="document.getElementById('rechargeAmountInput').value=2500">+ ₹2,500</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill" onclick="document.getElementById('rechargeAmountInput').value=5000">+ ₹5,000</button>
+        </div>
+      </div>
+      <div id="rechargeErrorBox" class="alert alert-danger small d-none mb-3"></div>
+      <button type="button" id="btnStartRecharge" class="btn btn-primary w-100 rounded-pill py-2 fw-bold" style="background:#10B981;border-color:#10B981;" onclick="startWalletRecharge()">
+        <i class="bi bi-lightning-charge-fill"></i> Recharge via Razorpay (Test)
+      </button>
+    </div>
+  </div>
+
+  <!-- Payment Gateway Toggles & API Configuration -->
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm rounded-4 p-4">
+      <h6 class="fw-bold mb-1">Customer Checkout Payment Gateways</h6>
+      <p class="text-muted small mb-3">Toggle which payment gateway your customers use when purchasing cards on your white-label website, and connect your API keys.</p>
+
+      <form method="post" action="{% url 'reseller_wallet' %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save_gateway_config">
+
+        <div class="mb-3">
+          <label class="form-label small fw-bold">Primary Active Gateway</label>
+          <select name="active_gateway" class="form-select">
+            <option value="razorpay" {% if gateway_config.active_gateway == 'razorpay' %}selected{% endif %}>Razorpay</option>
+            <option value="cashfree" {% if gateway_config.active_gateway == 'cashfree' %}selected{% endif %}>Cashfree</option>
+            <option value="stripe" {% if gateway_config.active_gateway == 'stripe' %}selected{% endif %}>Stripe</option>
+            <option value="manual" {% if gateway_config.active_gateway == 'manual' %}selected{% endif %}>Manual / Offline</option>
+          </select>
+        </div>
+
+        <!-- Razorpay Toggle & API Keys -->
+        <div class="border rounded-3 p-3 mb-3 bg-light">
+          <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+            <div class="form-check form-switch mb-0">
+              <input class="form-check-input" type="checkbox" role="switch" id="swRazorpay" name="razorpay_enabled" {% if gateway_config.razorpay_enabled %}checked{% endif %}>
+              <label class="form-check-label fw-bold" for="swRazorpay">Enable Razorpay</label>
+            </div>
+            <div class="form-check form-switch mb-0">
+              <input class="form-check-input" type="checkbox" role="switch" id="swRazorpayTest" name="razorpay_test_mode" {% if gateway_config.razorpay_test_mode %}checked{% endif %}>
+              <label class="form-check-label small fw-semibold" for="swRazorpayTest">Test Mode</label>
+            </div>
+          </div>
+          <div class="row g-2">
+            <div class="col-md-6">
+              <input type="text" name="razorpay_key_id" class="form-control form-control-sm" value="{{ gateway_config.razorpay_key_id }}" placeholder="Razorpay Key ID (e.g. rzp_test_...)">
+            </div>
+            <div class="col-md-6">
+              <input type="password" name="razorpay_key_secret" class="form-control form-control-sm" placeholder="{% if gateway_config.razorpay_key_secret %}•••••••• (saved){% else %}Razorpay Key Secret{% endif %}">
+            </div>
+          </div>
+        </div>
+
+        <!-- Cashfree Toggle & API Keys -->
+        <div class="border rounded-3 p-3 mb-3 bg-light">
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" role="switch" id="swCashfree" name="cashfree_enabled" {% if gateway_config.cashfree_enabled %}checked{% endif %}>
+            <label class="form-check-label fw-bold" for="swCashfree">Enable Cashfree</label>
+          </div>
+          <div class="row g-2">
+            <div class="col-md-6">
+              <input type="text" name="cashfree_app_id" class="form-control form-control-sm" value="{{ gateway_config.cashfree_app_id }}" placeholder="Cashfree App ID">
+            </div>
+            <div class="col-md-6">
+              <input type="password" name="cashfree_secret_key" class="form-control form-control-sm" placeholder="{% if gateway_config.cashfree_secret_key %}•••••••• (saved){% else %}Cashfree Secret Key{% endif %}">
+            </div>
+          </div>
+        </div>
+
+        <!-- Stripe Toggle & API Keys -->
+        <div class="border rounded-3 p-3 mb-3 bg-light">
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" role="switch" id="swStripe" name="stripe_enabled" {% if gateway_config.stripe_enabled %}checked{% endif %}>
+            <label class="form-check-label fw-bold" for="swStripe">Enable Stripe</label>
+          </div>
+          <div class="row g-2">
+            <div class="col-md-6">
+              <input type="text" name="stripe_publishable_key" class="form-control form-control-sm" value="{{ gateway_config.stripe_publishable_key }}" placeholder="Stripe Publishable Key">
+            </div>
+            <div class="col-md-6">
+              <input type="password" name="stripe_secret_key" class="form-control form-control-sm" placeholder="{% if gateway_config.stripe_secret_key %}•••••••• (saved){% else %}Stripe Secret Key{% endif %}">
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-dark rounded-pill px-4">Save Gateway Settings</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Test Razorpay Checkout Modal -->
+<div class="modal fade" id="testRazorpayModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-4 border-0 shadow">
+      <div class="modal-header text-white rounded-top-4" style="background:#15254E;">
+        <div>
+          <h6 class="modal-title fw-bold mb-0">SmartB Wallet Recharge · Test Razorpay</h6>
+          <small class="opacity-75" id="rzpTestOrderLabel">Order ID</small>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="p-3 bg-light rounded-3 mb-3 d-flex justify-content-between align-items-center">
+          <span class="small text-muted fw-semibold">Payable Amount</span>
+          <strong class="fs-4 text-dark" id="rzpTestAmountLabel">₹0</strong>
+        </div>
+        <p class="small text-muted mb-3">
+          Test Mode Gateway: Choose an outcome below to test backend HMAC-SHA256 verification and wallet ledger updates.
+        </p>
+        <div class="d-grid gap-2">
+          <button type="button" class="btn btn-success rounded-pill fw-bold py-2" onclick="completeTestRecharge('success')">
+            <i class="bi bi-check-circle-fill"></i> Simulate Payment Success
+          </button>
+          <button type="button" class="btn btn-outline-danger rounded-pill fw-bold py-2" onclick="completeTestRecharge('failed')">
+            <i class="bi bi-x-circle"></i> Simulate Payment Failed
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let currentOrder = null;
+
+  function getCsrfToken() {
+    const m = document.cookie.match(/csrftoken=([^;]+)/);
+    return m ? m[1] : '';
+  }
+
+  function startWalletRecharge() {
+    const errBox = document.getElementById('rechargeErrorBox');
+    errBox.classList.add('d-none');
+    const amount = document.getElementById('rechargeAmountInput').value;
+
+    fetch("{% url 'reseller_wallet_create_order' %}", {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': getCsrfToken()
+      },
+      body: JSON.stringify({ amount: amount })
+    })
+    .then(r => r.json().then(data => ({ ok: r.ok, data })))
+    .then(({ ok, data }) => {
+      if (!ok || data.error) {
+        errBox.textContent = data.error || 'Could not create recharge order.';
+        errBox.classList.remove('d-none');
+        return;
+      }
+      currentOrder = data;
+      document.getElementById('rzpTestOrderLabel').textContent = 'Order: ' + data.order_id;
+      document.getElementById('rzpTestAmountLabel').textContent = '₹' + data.amount_inr;
+      bootstrap.Modal.getOrCreateInstance(document.getElementById('testRazorpayModal')).show();
+    })
+    .catch(() => {
+      errBox.textContent = 'Network error creating order.';
+      errBox.classList.remove('d-none');
+    });
+  }
+
+  function completeTestRecharge(outcome) {
+    if (!currentOrder) return;
+    fetch("{% url 'reseller_wallet_verify' %}", {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': getCsrfToken()
+      },
+      body: JSON.stringify({
+        razorpay_order_id: currentOrder.order_id,
+        razorpay_payment_id: currentOrder.test_payment_id || '',
+        razorpay_signature: currentOrder.test_signature || '',
+        outcome: outcome
+      })
+    })
+    .then(() => {
+      window.location.reload();
+    });
+  }
+</script>
 {% endblock %}

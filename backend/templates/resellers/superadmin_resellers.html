@@ -1,0 +1,68 @@
+{% extends 'enterprise_admin/base_enterprise_admin.html' %}
+
+{% block title %}Resellers Management{% endblock %}
+
+{% block enterprise_content %}
+<div class="card border-0 shadow-sm rounded-4 p-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h6 class="fw-bold mb-0">Registered White-Label Resellers</h6>
+    <a href="{% url 'superadmin_publishing_requests' %}" class="btn btn-sm btn-outline-primary rounded-pill">Publishing Requests</a>
+  </div>
+
+  {% if resellers %}
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Business / Owner</th>
+          <th>Subdomain &amp; Domain</th>
+          <th>Status</th>
+          <th>Wallet</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in resellers %}
+        <tr>
+          <td>
+            <div class="fw-bold">{{ r.business_name }}</div>
+            <div class="small text-muted">{{ r.full_name }} · {{ r.email }}</div>
+            <div class="small text-muted">{{ r.phone }}</div>
+          </td>
+          <td class="small">
+            <div>Subdomain: <code>{{ r.subdomain|default:"-" }}</code></div>
+            <div>Custom: <code>{{ r.custom_domain|default:"-" }}</code></div>
+          </td>
+          <td>
+            <span class="badge bg-{{ r.publishing_status_badge }} rounded-pill">{{ r.get_publishing_status_display }}</span>
+            {% if r.is_suspended %}
+              <span class="badge bg-dark rounded-pill">Suspended</span>
+            {% endif %}
+          </td>
+          <td class="fw-bold text-success">₹{{ r.wallet_balance }}</td>
+          <td>
+            <div class="d-flex gap-1 flex-wrap">
+              <a href="{% url 'superadmin_reseller_preview' r.id %}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill">Preview</a>
+              <form method="post" action="{% url 'superadmin_resellers_list' %}">
+                {% csrf_token %}
+                <input type="hidden" name="reseller_id" value="{{ r.id }}">
+                {% if r.is_suspended %}
+                  <input type="hidden" name="action" value="reactivate">
+                  <button type="submit" class="btn btn-sm btn-success rounded-pill">Reactivate</button>
+                {% else %}
+                  <input type="hidden" name="action" value="suspend">
+                  <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill">Suspend</button>
+                {% endif %}
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="text-muted small mb-0">No resellers registered yet.</p>
+  {% endif %}
+</div>
+{% endblock %}
