@@ -319,6 +319,12 @@ class Phase4WhiteLabelWebsiteAndIsolationTests(TestCase):
         self.assertEqual(choose_res.status_code, 200)
         self.assertContains(choose_res, 'Codex Cards')
 
+        # Signing out during preview stays on reseller website (not Smartb)
+        out_res = self.client.get('/logout/', follow=True)
+        self.assertEqual(out_res.status_code, 200)
+        self.assertContains(out_res, 'Codex Cards')
+        self.assertNotContains(out_res, 'Powered by Medowa Global')
+
     def test_live_white_label_branding_vs_main_smartb(self):
         main_res = self.client.get('/', HTTP_HOST='localhost:8000')
         self.assertEqual(main_res.status_code, 200)

@@ -3092,10 +3092,17 @@ def login_view(request):
 def logout_view(request):
     """
     User Logout:
-    Cleans session and redirects to landing page.
+    Cleans session and redirects to landing page (preserving active white-label reseller context).
     """
+    preview_reseller_id = request.session.get('preview_reseller_id')
+    preview_from_admin = request.session.get('preview_from_admin')
     logout(request)
     messages.info(request, 'You have been signed out.')
+    if preview_reseller_id:
+        request.session['preview_reseller_id'] = preview_reseller_id
+        request.session['preview_from_admin'] = bool(preview_from_admin)
+        suffix = '&from_admin=1' if preview_from_admin else ''
+        return redirect(f"/?reseller_preview={preview_reseller_id}{suffix}")
     return redirect('landing')
 
 
