@@ -80,7 +80,10 @@ def _get_request_reseller(request):
 
 
 def get_effective_pricing(request):
-    reseller = _get_request_reseller(request)
+    reseller = (
+        getattr(request, 'preview_reseller', None)
+        or _get_request_reseller(request)
+    ) if request is not None else None
     if reseller:
         from apps.resellers.models import ResellerCustomerPricing
         return ResellerCustomerPricing.get_for_reseller(reseller)
