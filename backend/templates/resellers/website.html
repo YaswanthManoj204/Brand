@@ -29,10 +29,7 @@
       <div class="alert alert-success rounded-3 mb-3">
         <div class="fw-bold"><i class="bi bi-check-circle-fill"></i> Your White-Label Website is Live!</div>
         <div class="small mt-1">
-          Primary URL: <strong>{{ reseller.primary_website_url }}</strong>
-          {% if reseller.subdomain %}
-            <br>SmartB Subdomain: <code>{{ reseller.subdomain }}.{{ base_domain }}</code>
-          {% endif %}
+          Live URL: <a href="{{ live_website_url|default:reseller.primary_website_url }}" target="_blank" class="fw-bold text-success text-decoration-underline">{{ live_website_url|default:reseller.primary_website_url }}</a>
         </div>
       </div>
       {% elif has_active_pending %}

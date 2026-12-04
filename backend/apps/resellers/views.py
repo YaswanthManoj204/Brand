@@ -76,6 +76,24 @@ def reseller_required(view_func):
     return _wrapped
 
 
+def _build_live_url_for_request(request, reseller):
+    if not reseller or not reseller.is_website_live:
+        return ''
+    if reseller.custom_domain and reseller.domain_status == 'active':
+        return f"https://{reseller.custom_domain}/"
+    if not reseller.subdomain:
+        return ''
+    host = request.get_host().lower()
+    host_only = host.split(':')[0]
+    port_part = f":{host.split(':')[1]}" if ':' in host else ''
+    if re.match(r'^\d{1,3}(?:\.\d{1,3}){3}$', host_only):
+        dashed_ip = host_only.replace('.', '-')
+        return f"{request.scheme}://{reseller.subdomain}.{dashed_ip}.nip.io{port_part}/"
+    if host_only in ('localhost', '127.0.0.1'):
+        return f"{request.scheme}://{reseller.subdomain}.localhost{port_part}/"
+    return reseller.primary_website_url
+
+
 def _base_reseller_context(reseller, active_nav='overview'):
     unread_notifications = reseller.notifications.filter(is_read=False).count()
     recent_notifications = list(reseller.notifications.all()[:5])
@@ -409,6 +427,7 @@ def reseller_website(request):
         'has_active_pending': has_active_pending,
         'suggested_subdomain': reseller.subdomain or slugify(reseller.business_name),
         'base_domain': getattr(settings, 'CARD_BASE_DOMAIN', '').strip() or 'smartb.com',
+        'live_website_url': _build_live_url_for_request(request, reseller),
     })
     return render(request, 'resellers/website.html', ctx)
 

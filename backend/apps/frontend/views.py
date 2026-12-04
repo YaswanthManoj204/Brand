@@ -76,7 +76,9 @@ EXTRA_CARD_PRICE_INR = 749
 
 
 def _get_request_reseller(request):
-    return getattr(request, 'reseller', None) if request is not None else None
+    if request is None:
+        return None
+    return getattr(request, 'reseller', None) or getattr(request, 'preview_reseller', None)
 
 
 def get_effective_pricing(request):
