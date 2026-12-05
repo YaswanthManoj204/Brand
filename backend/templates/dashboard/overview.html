@@ -1,141 +1,98 @@
 {% extends "dashboard/base_dashboard.html" %}
 
-{% block title %}Overview{% endblock %}
+{% block title %}Personal Platform Overview{% endblock %}
 
 {% block dashboard_content %}
+<!-- Header Bar -->
 <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-4">
   <div>
-    <h1 style="font-size:26px;font-weight:800;color:#0F172A;margin:0 0 4px;">Overview</h1>
-    <p style="font-size:13.5px;color:#64748B;margin:0;">High-level performance metrics, card views, and lead activity.</p>
+    <h1 style="font-size:26px;font-weight:800;color:#0F172A;margin:0 0 4px;">Personal Platform Overview</h1>
+    <p style="font-size:13.5px;color:#64748B;margin:0;">Command center for personal digital business cards, physical NFC orders, views, and lead pipeline.</p>
   </div>
 
-  <!-- Filter Bar -->
-  <div class="d-flex align-items-center gap-2 flex-wrap">
-    <select class="form-select form-select-sm" id="overviewUserFilter" style="border-radius:10px;font-size:13px;min-width:140px;" onchange="window.location.search='?user='+this.value">
-      <option value="">All Users</option>
-      {% for u in users_list %}
-        <option value="{{ u.id }}" {% if selected_user_id == u.id|stringformat:"s" %}selected{% endif %}>{{ u.get_full_name|default:u.username }}</option>
-      {% endfor %}
-    </select>
-
-    <select class="form-select form-select-sm" style="border-radius:10px;font-size:13px;min-width:130px;">
-      <option selected>Last Week</option>
-      <option>This Month</option>
-      <option>Last 30 Days</option>
-      <option>All Time</option>
-    </select>
-
-    <a href="{% url 'dashboard_overview' %}" class="btn btn-sm btn-outline-secondary rounded-pill" style="font-size:12.5px;padding:6px 14px;">
-      Clear Filters
-    </a>
-
-    <a href="#newBusinessSection" class="btn btn-sm btn-success rounded-pill px-3 py-1.5 fw-bold d-inline-flex align-items-center gap-1.5 text-white shadow-sm" style="font-size:12.5px;">
-      <i class="bi bi-stars"></i> New Business ({{ new_business_count|default:0 }})
+  <div class="d-flex gap-2">
+    <a href="{% url 'card_builder' %}" class="btn btn-success rounded-pill px-4 py-2 fw-bold d-inline-flex align-items-center gap-2 shadow-sm" style="background:#10B981;border-color:#10B981;">
+      <i class="bi bi-plus-circle"></i> Create Personal Card
     </a>
   </div>
 </div>
 
-<!-- 4 Key Stat Cards -->
-<div class="row g-3 mb-4">
+<!-- Green Personal Command Central Banner (Clean Enterprise-style layout in Emerald Green) -->
+<div class="card border-0 shadow-sm p-4 mb-4 rounded-4" style="background: linear-gradient(135deg, #064E3B 0%, #059669 100%); color: #FFFFFF; border: 1px solid rgba(255,255,255,0.12) !important;">
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+    <div>
+      <span class="badge bg-warning text-dark fw-bold px-2.5 py-1 rounded-pill mb-2" style="font-size:11px;">
+        <i class="bi bi-stars me-1"></i> PERSONAL CARDS &amp; NFC FULFILLMENT HUB
+      </span>
+      <h3 style="font-size:20px;font-weight:800;margin:0 0 4px;color:#FFFFFF;">Personal Super Admin Central</h3>
+      <p style="font-size:13px;color:rgba(255,255,255,0.85);margin:0;max-width:680px;">
+        Monitor newly registered personal digital business cards, physical NFC hardware orders, cardholder engagement, and pricing plans.
+      </p>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <a href="#newBusinessSection" class="btn btn-light rounded-pill px-3 py-2 fw-bold d-inline-flex align-items-center gap-2 text-success shadow-sm" style="font-size:13px;">
+        <i class="bi bi-stars"></i>
+        <span>New Business ({{ new_business_count|default:0 }})</span>
+      </a>
+      <a href="{% url 'dashboard_nfc' %}" class="btn btn-warning rounded-pill px-3 py-2 fw-bold d-inline-flex align-items-center gap-2 text-dark shadow-sm" style="font-size:13px;">
+        <i class="bi bi-broadcast-pin"></i>
+        <span>NFC Orders ({{ new_nfc_count|default:0 }})</span>
+      </a>
+      <a href="{% url 'dashboard_cards' %}" class="btn btn-outline-light rounded-pill px-3 py-2 fw-bold d-inline-flex align-items-center gap-2" style="font-size:13px;">
+        <i class="bi bi-person-vcard"></i>
+        <span>Web Cards</span>
+      </a>
+      <a href="{% url 'dashboard_pricing' %}" class="btn btn-outline-light rounded-pill px-3 py-2 fw-bold d-inline-flex align-items-center gap-2" style="font-size:13px;">
+        <i class="bi bi-tag-fill text-warning"></i>
+        <span>Plan Pricing</span>
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- 4 Clean Key Metric Cards -->
+<div class="row g-4 mb-4">
   <div class="col-sm-6 col-xl-3">
     <div class="kpi-card">
       <div class="kpi-card-title">
-        <span>Page Views</span>
-        <i class="bi bi-eye text-primary"></i>
+        <span>Total Personal Cards</span>
+        <span style="width:36px;height:36px;border-radius:10px;background:rgba(16,185,129,0.12);color:#059669;display:grid;place-items:center;font-size:16px;"><i class="bi bi-person-vcard"></i></span>
+      </div>
+      <div class="kpi-card-value text-dark">{{ new_business_count|default:0 }}</div>
+      <div style="font-size:12px;color:#64748B;margin-top:4px;">Active personal digital cards</div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card">
+      <div class="kpi-card-title">
+        <span>Physical NFC Orders</span>
+        <span style="width:36px;height:36px;border-radius:10px;background:rgba(245,158,11,0.14);color:#D97706;display:grid;place-items:center;font-size:16px;"><i class="bi bi-broadcast-pin"></i></span>
+      </div>
+      <div class="kpi-card-value text-dark">{{ new_nfc_count|default:0 }}</div>
+      <div style="font-size:12px;color:#64748B;margin-top:4px;">Recent hardware print orders</div>
+    </div>
+  </div>
+
+  <div class="col-sm-6 col-xl-3">
+    <div class="kpi-card">
+      <div class="kpi-card-title">
+        <span>Total Page Views</span>
+        <span style="width:36px;height:36px;border-radius:10px;background:rgba(59,130,246,0.12);color:#2563EB;display:grid;place-items:center;font-size:16px;"><i class="bi bi-eye"></i></span>
       </div>
       <div class="kpi-card-value text-dark">{{ total_views|default:0 }}</div>
+      <div style="font-size:12px;color:#64748B;margin-top:4px;">{{ total_clicks|default:0 }} clicks &bull; {{ ctr|default:"0%" }} CTR</div>
     </div>
   </div>
-  <div class="col-sm-6 col-xl-3">
-    <div class="kpi-card">
-      <div class="kpi-card-title">
-        <span>Clicks</span>
-        <i class="bi bi-cursor text-success"></i>
-      </div>
-      <div class="kpi-card-value text-dark">{{ total_clicks|default:0 }}</div>
-    </div>
-  </div>
-  <div class="col-sm-6 col-xl-3">
-    <div class="kpi-card">
-      <div class="kpi-card-title">
-        <span>CTR <i class="bi bi-info-circle ms-1" title="Click-Through Rate"></i></span>
-        <i class="bi bi-percent text-info"></i>
-      </div>
-      <div class="kpi-card-value text-dark">{{ ctr|default:"0%" }}</div>
-    </div>
-  </div>
+
   <div class="col-sm-6 col-xl-3">
     <div class="kpi-card">
       <div class="kpi-card-title">
         <span>Leads Generated</span>
-        <i class="bi bi-chat-heart text-danger"></i>
+        <span style="width:36px;height:36px;border-radius:10px;background:rgba(239,68,68,0.12);color:#DC2626;display:grid;place-items:center;font-size:16px;"><i class="bi bi-funnel"></i></span>
       </div>
       <div class="kpi-card-value text-dark">{{ total_leads|default:0 }}</div>
-    </div>
-  </div>
-</div>
-
-<!-- Two-Column Analytics Layout -->
-<div class="row g-4 mb-4">
-  <!-- Left: Activity Chart -->
-  <div class="col-lg-8">
-    <div class="card border-0 shadow-sm p-4 h-100" style="border-radius:18px;border:1px solid #E2E8F0 !important;">
-      <div class="d-flex align-items-center justify-content-between mb-3">
-        <h5 style="font-size:16px;font-weight:700;color:#0F172A;margin:0;">Activity</h5>
-        <div class="d-flex align-items-center gap-3" style="font-size:12px;color:#64748B;">
-          <span class="d-flex align-items-center gap-1"><span style="width:10px;height:10px;background:#F59E0B;border-radius:50%;display:inline-block;"></span> Views</span>
-          <span class="d-flex align-items-center gap-1"><span style="width:10px;height:10px;background:#10B981;border-radius:50%;display:inline-block;"></span> Clicks</span>
-          <span class="d-flex align-items-center gap-1"><span style="width:10px;height:10px;background:#3B82F6;border-radius:50%;display:inline-block;"></span> Leads</span>
-        </div>
-      </div>
-      <div style="position:relative;height:280px;width:100%;">
-        <canvas id="overviewActivityChart"></canvas>
-      </div>
-    </div>
-  </div>
-
-  <!-- Right: Top Performers Leaderboard -->
-  <div class="col-lg-4">
-    <div class="card border-0 shadow-sm p-4 h-100" style="border-radius:18px;border:1px solid #E2E8F0 !important;">
-      <h5 style="font-size:16px;font-weight:700;color:#0F172A;margin:0 0 16px;">Top Performers</h5>
-      
-      {% if top_cards %}
-        <div class="d-flex flex-column gap-3">
-          {% for card in top_cards %}
-            <div class="d-flex align-items-center justify-content-between p-2 rounded-3 hover-bg" style="transition:background 0.15s ease;">
-              <div class="d-flex align-items-center gap-3">
-                <span class="fw-bold" style="color:#64748B;font-size:14px;width:16px;">{{ forloop.counter }}</span>
-                <div style="width:36px;height:36px;border-radius:50%;background:#F1F5F9;display:grid;place-items:center;overflow:hidden;flex-shrink:0;">
-                  {% if card.logo %}
-                    <img src="{{ card.logo.url }}" alt="{{ card.business_name }}" style="width:100%;height:100%;object-fit:cover;">
-                  {% elif card.profile_image %}
-                    <img src="{{ card.profile_image.url }}" alt="{{ card.owner_name }}" style="width:100%;height:100%;object-fit:cover;">
-                  {% else %}
-                    <span style="font-size:12px;font-weight:700;color:#10B981;">{{ card.business_name|slice:":1"|upper }}</span>
-                  {% endif %}
-                </div>
-                <div>
-                  <a href="{% url 'card_standalone' slug=card.slug %}" target="_blank" style="text-decoration:none;color:#0F172A;font-weight:700;font-size:13.5px;display:block;">
-                    {{ card.business_name }}
-                  </a>
-                  <small style="color:#64748B;font-size:11.5px;">{{ card.owner_name|default:"Cardholder" }}</small>
-                </div>
-              </div>
-              <span class="badge bg-light text-dark border px-2 py-1" style="font-size:13px;font-weight:700;">
-                {{ card.views_count }}
-              </span>
-            </div>
-          {% endfor %}
-        </div>
-      {% else %}
-        <div class="text-center py-5 text-muted" style="font-size:13px;">
-          <i class="bi bi-bar-chart fs-2 d-block mb-2 text-secondary"></i>
-          No business cards created yet.
-          <div class="mt-2">
-            <a href="{% url 'card_builder' %}" class="btn btn-sm btn-outline-success rounded-pill">Create First Card</a>
-          </div>
-        </div>
-      {% endif %}
+      <div style="font-size:12px;color:#64748B;margin-top:4px;">Captured from cardholders</div>
     </div>
   </div>
 </div>
@@ -144,9 +101,9 @@
 <div class="card border-0 shadow-sm p-4 mb-4 rounded-4" style="background:#FFFFFF;border:1px solid #E2E8F0 !important;" id="newBusinessSection">
   <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-3 pb-3 border-bottom border-light-subtle">
     <div>
-      <div class="d-flex align-items-center gap-2 mb-1">
+      <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
         <span class="badge bg-success-subtle text-success border border-success-subtle px-2.5 py-1 rounded-pill fw-bold" style="font-size:11px;">
-          <i class="bi bi-stars"></i> NEW BUSINESS PIPELINE
+          <i class="bi bi-stars"></i> PERSONAL PIPELINE
         </span>
         <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2.5 py-1 rounded-pill fw-bold" style="font-size:11px;">
           <i class="bi bi-broadcast"></i> {{ new_nfc_count|default:0 }} Physical NFC Orders
@@ -159,12 +116,12 @@
         Real-time feed of newly registered personal business cards and contactless physical hardware orders placed by clients.
       </p>
     </div>
-    <div class="d-flex align-items-center gap-2">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
       <a href="{% url 'dashboard_nfc' %}" class="btn btn-sm btn-dark rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5">
-        <i class="bi bi-broadcast-pin text-info"></i> View All NFC Orders ({{ new_nfc_count|default:0 }})
+        <i class="bi bi-broadcast-pin text-info"></i> All NFC Orders ({{ new_nfc_count|default:0 }})
       </a>
       <a href="{% url 'dashboard_cards' %}" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5">
-        <i class="bi bi-person-vcard"></i> All Cards ({{ total_personal_cards|default:new_business_count|default:0 }})
+        <i class="bi bi-person-vcard"></i> All Web Cards ({{ new_business_count|default:0 }})
       </a>
     </div>
   </div>
@@ -187,7 +144,7 @@
         <tr>
           <td>
             <div class="d-flex align-items-center gap-2.5">
-              <div style="width:38px;height:38px;border-radius:10px;background:#F1F5F9;display:grid;place-items:center;font-weight:800;color:#0F172A;overflow:hidden;flex-shrink:0;">
+              <div style="width:38px;height:38px;border-radius:10px;background:#ECFDF5;display:grid;place-items:center;font-weight:800;color:#059669;overflow:hidden;flex-shrink:0;">
                 {% if item.card.logo %}
                   <img src="{{ item.card.logo.url }}" alt="Logo" style="width:100%;height:100%;object-fit:cover;">
                 {% else %}
@@ -258,75 +215,3 @@
   {% endif %}
 </div>
 {% endblock %}
-
-{% block extra_js %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script>
-  (function() {
-    const ctx = document.getElementById('overviewActivityChart');
-    if (!ctx) return;
-
-    const chartLabels = {{ chart_labels_json|safe }};
-    const viewsData = {{ chart_views_json|safe }};
-    const clicksData = {{ chart_clicks_json|safe }};
-    const leadsData = {{ chart_leads_json|safe }};
-
-    new Chart(ctx, {
-      type: 'line',
-      data: {
-        labels: chartLabels,
-        datasets: [
-          {
-            label: 'Views',
-            data: viewsData,
-            borderColor: '#F59E0B',
-            backgroundColor: 'rgba(245, 158, 11, 0.15)',
-            fill: true,
-            tension: 0.4,
-            borderWidth: 2.5,
-            pointRadius: 4,
-            pointBackgroundColor: '#F59E0B'
-          },
-          {
-            label: 'Clicks',
-            data: clicksData,
-            borderColor: '#10B981',
-            backgroundColor: 'transparent',
-            borderWidth: 2,
-            tension: 0.4,
-            pointRadius: 3
-          },
-          {
-            label: 'Leads',
-            data: leadsData,
-            borderColor: '#3B82F6',
-            backgroundColor: 'transparent',
-            borderWidth: 2,
-            tension: 0.4,
-            pointRadius: 3
-          }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { display: false }
-        },
-        scales: {
-          y: {
-            beginAtZero: true,
-            ticks: { precision: 0, font: { size: 11, family: 'Inter' } },
-            grid: { color: '#F1F5F9' }
-          },
-          x: {
-            grid: { display: false },
-            ticks: { font: { size: 11, family: 'Inter' } }
-          }
-        }
-      }
-    });
-  })();
-</script>
-{% endblock %}
-

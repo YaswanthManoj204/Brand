@@ -473,10 +473,15 @@
       </a>
     </div>
 
-    <!-- Section 1: My Profile -->
-    <div class="sidebar-nav-section">
-      <span class="sidebar-section-title">My Profile</span>
+    <!-- Single Clean Section: Personal Suite -->
+    <div class="sidebar-nav-section" style="margin-top: 8px;">
+      <span class="sidebar-section-title">Personal Suite</span>
       <ul class="sidebar-nav-list">
+        <li>
+          <a href="{% url 'dashboard_overview' %}" class="sidebar-nav-link {% if active_menu == 'overview' %}active{% endif %}">
+            <i class="bi bi-grid-1x2"></i> Overview
+          </a>
+        </li>
         <li>
           <a href="{% url 'dashboard_cards' %}" class="sidebar-nav-link {% if active_menu == 'cards' %}active{% endif %}">
             <i class="bi bi-person-vcard"></i> Web Cards
@@ -488,33 +493,13 @@
           </a>
         </li>
         <li>
-          <a href="{% url 'dashboard_qr_codes' %}" class="sidebar-nav-link {% if active_menu == 'qr_codes' %}active{% endif %}">
-            <i class="bi bi-qr-code"></i> QR Codes
+          <a href="{% url 'dashboard_users' %}" class="sidebar-nav-link {% if active_menu == 'users' %}active{% endif %}">
+            <i class="bi bi-people"></i> Users
           </a>
         </li>
         <li>
-          <a href="{% url 'dashboard_contacts' %}" class="sidebar-nav-link {% if active_menu == 'contacts' %}active{% endif %}">
-            <i class="bi bi-people"></i> Contacts
-          </a>
-        </li>
-        <li>
-          <a href="{% url 'dashboard_messages' %}" class="sidebar-nav-link {% if active_menu == 'messages' %}active{% endif %}">
-            <i class="bi bi-chat-dots"></i> Messages
-          </a>
-        </li>
-        <li>
-          <a href="{% url 'dashboard_wallet_pass' %}" class="sidebar-nav-link {% if active_menu == 'wallet_pass' %}active{% endif %}">
-            <i class="bi bi-wallet2"></i> Wallet Pass
-          </a>
-        </li>
-        <li>
-          <a href="{% url 'dashboard_virtual_bg' %}" class="sidebar-nav-link {% if active_menu == 'virtual_bg' %}active{% endif %}">
-            <i class="bi bi-camera-video"></i> Virtual Background
-          </a>
-        </li>
-        <li>
-          <a href="{% url 'dashboard_email_sig' %}" class="sidebar-nav-link {% if active_menu == 'email_sig' %}active{% endif %}">
-            <i class="bi bi-envelope"></i> Email Signature
+          <a href="{% url 'dashboard_leads' %}" class="sidebar-nav-link {% if active_menu == 'leads' %}active{% endif %}">
+            <i class="bi bi-funnel"></i> Leads
           </a>
         </li>
         <li>
@@ -522,56 +507,14 @@
             <i class="bi bi-pie-chart"></i> Analytics
           </a>
         </li>
-      </ul>
-    </div>
-
-    <!-- Section 2: Administration -->
-    <div class="sidebar-nav-section">
-      <span class="sidebar-section-title">Administration</span>
-      <ul class="sidebar-nav-list">
         <li>
-          <a href="{% url 'dashboard_overview' %}" class="sidebar-nav-link {% if active_menu == 'overview' %}active{% endif %}">
-            <i class="bi bi-house"></i> Overview
-          </a>
-        </li>
-        <li>
-          <a href="{% url 'dashboard_teams' %}" class="sidebar-nav-link {% if active_menu == 'teams' %}active{% endif %}">
-            <i class="bi bi-folder"></i> Teams
-          </a>
-        </li>
-        <li>
-          <a href="{% url 'dashboard_users' %}" class="sidebar-nav-link {% if active_menu == 'users' %}active{% endif %}">
-            <i class="bi bi-person-gear"></i> Users
-          </a>
-        </li>
-        <li>
-          <a href="{% url 'dashboard_templates' %}" class="sidebar-nav-link {% if active_menu == 'templates' %}active{% endif %}">
-            <i class="bi bi-window"></i> Templates
-          </a>
-        </li>
-        <li>
-          <a href="{% url 'dashboard_leads' %}" class="sidebar-nav-link {% if active_menu == 'leads' %}active{% endif %}">
-            <i class="bi bi-chat-left-text"></i> Leads
-          </a>
-        </li>
-        <li>
-          <a href="{% url 'dashboard_accessories' %}" class="sidebar-nav-link {% if active_menu == 'accessories' %}active{% endif %}">
-            <i class="bi bi-broadcast-pin"></i> Accessories
-          </a>
-        </li>
-        <li>
-          <a href="{% url 'dashboard_integrations' %}" class="sidebar-nav-link {% if active_menu == 'integrations' %}active{% endif %}">
-            <i class="bi bi-plugin"></i> Integrations
+          <a href="{% url 'dashboard_pricing' %}" class="sidebar-nav-link {% if active_menu == 'pricing' %}active{% endif %}">
+            <i class="bi bi-tag-fill"></i> Plan &amp; Card Pricing
           </a>
         </li>
         <li>
           <a href="{% url 'dashboard_settings' %}" class="sidebar-nav-link {% if active_menu == 'settings' %}active{% endif %}">
             <i class="bi bi-gear"></i> Settings
-          </a>
-        </li>
-        <li>
-          <a href="{% url 'dashboard_pricing' %}" class="sidebar-nav-link {% if active_menu == 'pricing' %}active{% endif %}">
-            <i class="bi bi-tag-fill" style="color:#10B981;"></i> Plan &amp; Card Pricing
           </a>
         </li>
       </ul>
