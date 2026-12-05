@@ -727,7 +727,11 @@ class Phase6And7PendingResumeAndSuperAdminTests(TestCase):
         ]:
             r = self.client.get(reverse(name))
             self.assertEqual(r.status_code, 200, f"{name} failed")
-            self.assertContains(r, 'Codex Phase6' if name != 'superadmin_reseller_analytics' else 'Total Resellers')
+            if name == 'superadmin_reseller_analytics':
+                self.assertContains(r, 'Total Resellers')
+                self.assertContains(r, 'Codex Phase6')
+            else:
+                self.assertContains(r, 'Codex Phase6')
 
         # Approve directly from Super Admin Resellers List
         self.reseller.publishing_status = 'pending_approval'

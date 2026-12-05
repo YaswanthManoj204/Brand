@@ -67,4 +67,73 @@
     </div>
   </div>
 </div>
+
+<div class="card border-0 shadow-sm rounded-4 p-4 mt-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+      <h6 class="fw-bold mb-0">Detailed Per-Reseller Analytics</h6>
+      <div class="text-muted small">Customers, Personal &amp; Enterprise cards, NFC orders, views, leads, wallet balance, and SmartB earnings per reseller.</div>
+    </div>
+    <form method="get" action="{% url 'superadmin_reseller_analytics' %}" class="d-flex gap-2">
+      <input type="text" name="q" class="form-control form-control-sm" value="{{ reseller_filter_q }}" placeholder="Search reseller, email, subdomain...">
+      <button type="submit" class="btn btn-sm btn-dark rounded-pill px-3">Filter</button>
+    </form>
+  </div>
+
+  {% if reseller_rows %}
+  <div class="table-responsive">
+    <table class="table align-middle table-sm mb-0">
+      <thead>
+        <tr>
+          <th>Reseller</th>
+          <th>Status &amp; URL</th>
+          <th>Customers</th>
+          <th>Personal Cards</th>
+          <th>Enterprise</th>
+          <th>NFC</th>
+          <th>Views / Leads</th>
+          <th>Wallet Balance</th>
+          <th>Recharged</th>
+          <th>SmartB Earnings</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in reseller_rows %}
+        <tr>
+          <td>
+            <div class="fw-bold">{{ row.reseller.business_name }}</div>
+            <div class="small text-muted">{{ row.reseller.full_name }} · {{ row.reseller.email }}</div>
+          </td>
+          <td class="small">
+            <span class="badge bg-{{ row.reseller.publishing_status_badge }} rounded-pill">{{ row.reseller.get_publishing_status_display }}</span>
+            <div class="mt-1"><code>{{ row.reseller.custom_domain|default:row.reseller.subdomain|default:"-" }}</code></div>
+          </td>
+          <td class="fw-semibold">{{ row.customers_count }}</td>
+          <td class="small">
+            <strong>{{ row.personal_live }}</strong> live / {{ row.personal_total }} total
+          </td>
+          <td class="small">
+            {{ row.companies_count }} co. ({{ row.ent_used }}/{{ row.ent_quota }} slots)
+          </td>
+          <td class="fw-semibold">{{ row.nfc_orders }}</td>
+          <td class="small">
+            <strong>{{ row.views_count }}</strong> views · <strong>{{ row.leads_count }}</strong> leads
+          </td>
+          <td class="fw-bold text-primary">
+            ₹{{ row.reseller.wallet_balance }}
+            {% if row.pending_ops %}
+              <div class="small text-danger">{{ row.pending_ops }} pending</div>
+            {% endif %}
+          </td>
+          <td class="small fw-semibold text-dark">₹{{ row.recharged }}</td>
+          <td class="fw-bold text-success">₹{{ row.deducted }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="text-muted small mb-0">No resellers match your filter.</p>
+  {% endif %}
+</div>
 {% endblock %}

@@ -1191,6 +1191,52 @@ def superadmin_reseller_analytics(request):
     personal_purchases = success_txs.filter(category='personal_card_deduction').count()
     enterprise_slot_purchases = success_txs.filter(category='enterprise_slot_deduction').count()
 
+    # Per-reseller detailed analytics breakdown
+    reseller_filter_q = (request.GET.get('q') or '').strip().lower()
+    reseller_rows = []
+    for r in ResellerAccount.objects.select_related('user').all().order_by('-created_at'):
+        if reseller_filter_q and (
+            reseller_filter_q not in (r.business_name or '').lower()
+            and reseller_filter_q not in (r.full_name or '').lower()
+            and reseller_filter_q not in (r.email or '').lower()
+            and reseller_filter_q not in (r.subdomain or '').lower()
+        ):
+            continue
+        r_cards = list(BusinessCard.objects.filter(reseller=r))
+        r_personal_total = sum(1 for c in r_cards if not c.enterprise_company_id)
+        r_personal_live = sum(1 for c in r_cards if not c.enterprise_company_id and c.is_published)
+        r_companies = list(EnterpriseCompany.objects.filter(reseller=r))
+        r_ent_quota = sum(c.card_quota for c in r_companies)
+        r_ent_used = sum(c.cards_used for c in r_companies)
+        r_nfc_orders = sum(
+            1 for c in r_cards
+            if ((c.layout_config or {}).get('nfc_card') or {}).get('ordered')
+            or ((c.layout_config or {}).get('nfc_card') or {}).get('published')
+        )
+        r_txs = ResellerWalletTransaction.objects.filter(reseller=r, status='success')
+        r_recharged = r_txs.filter(tx_type='credit', category='recharge').aggregate(t=Sum('amount'))['t'] or Decimal('0.00')
+        r_deducted = r_txs.filter(tx_type='debit').aggregate(t=Sum('amount'))['t'] or Decimal('0.00')
+        r_views = CardAnalyticsEvent.objects.filter(card__reseller=r, event_type='view').count()
+        r_leads = CardLead.objects.filter(card__reseller=r).count()
+        r_pending_ops = PendingPublishOperation.objects.filter(reseller=r, status='pending').count()
+        r_cust_count = ResellerCustomer.objects.filter(reseller=r).count()
+
+        reseller_rows.append({
+            'reseller': r,
+            'customers_count': r_cust_count,
+            'personal_total': r_personal_total,
+            'personal_live': r_personal_live,
+            'companies_count': len(r_companies),
+            'ent_used': r_ent_used,
+            'ent_quota': r_ent_quota,
+            'nfc_orders': r_nfc_orders,
+            'views_count': r_views,
+            'leads_count': r_leads,
+            'recharged': r_recharged,
+            'deducted': r_deducted,
+            'pending_ops': r_pending_ops,
+        })
+
     return render(request, 'resellers/superadmin_analytics.html', {
         'active_ent_menu': 'reseller_analytics',
         'total_resellers': total_resellers,
@@ -1203,4 +1249,6 @@ def superadmin_reseller_analytics(request):
         'total_deductions': total_deductions,
         'personal_purchases': personal_purchases,
         'enterprise_slot_purchases': enterprise_slot_purchases,
+        'reseller_rows': reseller_rows,
+        'reseller_filter_q': request.GET.get('q', ''),
     })
