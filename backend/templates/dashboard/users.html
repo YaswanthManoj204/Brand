@@ -9,9 +9,16 @@
     <p style="font-size:13.5px;color:#64748B;margin:0;">Directory of team members, cardholders, and enterprise accounts.</p>
   </div>
 
-  <div class="d-flex align-items-center gap-2">
+  <div class="d-flex align-items-center gap-2 flex-wrap">
     <button type="button" class="btn-dash-outline" onclick="document.getElementById('userSearchInput').focus()">
       <i class="bi bi-funnel"></i> Filters
+    </button>
+    <button type="button" id="sendExpiryNotifyBtn" class="btn btn-warning rounded-pill px-3 py-2 fw-bold d-inline-flex align-items-center gap-2 text-dark shadow-sm" style="font-size:13px;" onclick="submitExpiryNotifications()">
+      <i class="bi bi-bell-fill"></i>
+      <span>Send Notification</span>
+      {% if expiring_soon_count %}
+        <span class="badge bg-dark text-white rounded-pill">{{ expiring_soon_count }} Expiring</span>
+      {% endif %}
     </button>
     <button type="button" class="btn-dash-primary" data-bs-toggle="modal" data-bs-target="#newUserModal">
       <i class="bi bi-plus-lg"></i> Add User
@@ -64,10 +71,15 @@
     </div>
   </div>
 
+  <form id="notifyExpiryForm" method="POST" action="{% url 'dashboard_users_send_expiry_notifications' %}">
+    {% csrf_token %}
   <div class="table-responsive">
     <table class="dash-table" id="usersTable">
       <thead>
         <tr>
+          <th style="width:36px;">
+            <input type="checkbox" class="form-check-input" id="selectAllUsers" onclick="toggleAllUsers(this)" title="Select all users">
+          </th>
           <th>User <i class="bi bi-chevron-expand"></i></th>
           <th>Team</th>
           <th>Role</th>
@@ -79,8 +91,12 @@
         </tr>
       </thead>
       <tbody>
-        {% for u in users_list %}
+        {% for row in user_rows %}
+          {% with u=row.user %}
           <tr>
+            <td>
+              <input type="checkbox" class="form-check-input user-select-cb" name="user_ids" value="{{ u.id }}">
+            </td>
             <td>
               <div class="d-flex align-items-center gap-2">
                 <div style="width:36px;height:36px;border-radius:50%;background:#0284C7;color:#FFFFFF;display:grid;place-items:center;font-weight:700;font-size:13px;flex-shrink:0;">
@@ -91,9 +107,9 @@
                     {{ u.get_full_name|default:u.username }}
                   </strong>
                   <small style="color:#64748B;font-size:11.5px;">
-                    {{ u.email }}
-                    {% if u.cards.first %}
-                      &bull; <a href="{% url 'card_standalone' slug=u.cards.first.slug %}" target="_blank" class="text-primary text-decoration-none">{{ u.cards.first.slug }}.brandnest.io</a>
+                    {{ row.notify_email|default:u.email }}
+                    {% if row.first_card %}
+                      &bull; <a href="{% url 'card_standalone' slug=row.first_card.slug %}" target="_blank" class="text-primary text-decoration-none">{{ row.first_card.slug }}.brandnest.io</a>
                     {% endif %}
                   </small>
                 </div>
@@ -114,13 +130,26 @@
               </span>
             </td>
             <td>
-              <span style="color:#10B981;font-weight:700;font-size:12px;">Active</span>
+              {% if row.is_expired %}
+                <span style="color:#DC2626;font-weight:700;font-size:12px;">Expired</span>
+              {% elif row.is_expiring_soon %}
+                <span style="color:#D97706;font-weight:700;font-size:12px;">Expiring Soon</span>
+              {% else %}
+                <span style="color:#10B981;font-weight:700;font-size:12px;">Active</span>
+              {% endif %}
             </td>
             <td style="color:#64748B;font-size:13px;">
               {{ u.date_joined|date:"j M Y" }}
             </td>
             <td style="color:#64748B;font-size:13px;">
-              {{ u.date_joined|date:"j M, Y" }}
+              <div>{{ row.expiry_date|date:"j M, Y" }}</div>
+              {% if row.is_expired %}
+                <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill" style="font-size:10.5px;">Expired</span>
+              {% elif row.is_expiring_soon %}
+                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill" style="font-size:10.5px;">{{ row.days_left }}d left</span>
+              {% else %}
+                <span class="text-muted" style="font-size:11px;">{{ row.days_left }}d left</span>
+              {% endif %}
             </td>
             <td>
               <div class="form-check form-switch mb-0">
@@ -129,11 +158,16 @@
             </td>
             <td style="text-align:right;">
               <div class="d-inline-flex align-items-center gap-1">
-                {% if u.cards.first %}
-                  <a href="{% url 'card_edit' card_id=u.cards.first.card_id %}" class="btn btn-sm btn-link text-secondary p-1" title="Edit Card">
+                {% if row.notify_email %}
+                  <button type="button" class="btn btn-sm btn-link text-warning p-1" title="Send Expiry Notification to {{ row.notify_email }}" onclick="notifySingleUser({{ u.id }}, '{{ row.notify_email|escapejs }}')">
+                    <i class="bi bi-bell"></i>
+                  </button>
+                {% endif %}
+                {% if row.first_card %}
+                  <a href="{% url 'card_edit' card_id=row.first_card.card_id %}" class="btn btn-sm btn-link text-secondary p-1" title="Edit Card">
                     <i class="bi bi-pencil"></i>
                   </a>
-                  <a href="{% url 'card_standalone' slug=u.cards.first.slug %}" target="_blank" class="btn btn-sm btn-link text-secondary p-1" title="View Card">
+                  <a href="{% url 'card_standalone' slug=row.first_card.slug %}" target="_blank" class="btn btn-sm btn-link text-secondary p-1" title="View Card">
                     <i class="bi bi-eye"></i>
                   </a>
                 {% endif %}
@@ -143,9 +177,10 @@
               </div>
             </td>
           </tr>
+          {% endwith %}
         {% empty %}
           <tr>
-            <td colspan="8" class="text-center py-5 text-muted" style="font-size:13px;">
+            <td colspan="9" class="text-center py-5 text-muted" style="font-size:13px;">
               No users registered yet.
             </td>
           </tr>
@@ -153,6 +188,7 @@
       </tbody>
     </table>
   </div>
+  </form>
 
   <div class="p-3 border-top d-flex align-items-center justify-content-between flex-wrap gap-2" style="background:#FAFAFA;font-size:13px;color:#64748B;">
     <div>Showing 1 - {{ users_list|length }} of {{ users_list|length }} results</div>
@@ -215,6 +251,33 @@
       const text = row.textContent.toLowerCase();
       row.style.display = text.includes(filter) ? '' : 'none';
     });
+  }
+
+  function toggleAllUsers(master) {
+    document.querySelectorAll('.user-select-cb').forEach(cb => {
+      const row = cb.closest('tr');
+      if (row && row.style.display !== 'none') {
+        cb.checked = master.checked;
+      }
+    });
+  }
+
+  function submitExpiryNotifications() {
+    const checked = document.querySelectorAll('.user-select-cb:checked');
+    const msg = checked.length > 0
+      ? `Send expiry notification emails to the ${checked.length} selected user(s)?`
+      : 'Send expiry notification emails to all users whose expiry date is near (within 30 days)?';
+    if (confirm(msg)) {
+      document.getElementById('notifyExpiryForm').submit();
+    }
+  }
+
+  function notifySingleUser(userId, email) {
+    if (!confirm(`Send expiry notification email to ${email}?`)) return;
+    document.querySelectorAll('.user-select-cb').forEach(cb => {
+      cb.checked = (String(cb.value) === String(userId));
+    });
+    document.getElementById('notifyExpiryForm').submit();
   }
 </script>
 {% endblock %}

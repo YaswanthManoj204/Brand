@@ -4285,6 +4285,35 @@ def dashboard_teams_rename(request, team_id):
     return redirect('dashboard_teams')
 
 
+def _get_personal_user_expiry_info(user, now):
+    """Return (expiry_date, days_left, is_expired, is_expiring_soon, notify_email, plan_name, plan_obj) for a personal user."""
+    plan = getattr(user, 'card_plan', None)
+    if plan and plan.effective_expires_at:
+        expiry_date = plan.effective_expires_at
+        plan_name = plan.plan_name or 'Personal Pro Digital (Yearly)'
+    else:
+        expiry_date = user.date_joined + timedelta(days=365)
+        plan_name = 'Personal Pro Digital (Yearly)'
+
+    diff_seconds = (expiry_date - now).total_seconds()
+    days_left = max(0, int(diff_seconds / 86400))
+    is_expired = now > expiry_date
+    is_expiring_soon = is_expired or days_left <= 30
+    first_card = user.cards.first()
+    notify_email = (user.email or (first_card.email if first_card else '') or '').strip()
+    return {
+        'user': user,
+        'first_card': first_card,
+        'expiry_date': expiry_date,
+        'days_left': days_left,
+        'is_expired': is_expired,
+        'is_expiring_soon': is_expiring_soon,
+        'notify_email': notify_email,
+        'plan_name': plan_name,
+        'plan': plan,
+    }
+
+
 @dashboard_auth_required
 def dashboard_users(request):
     enterprise_user_ids = UserPlan.objects.filter(
@@ -4292,7 +4321,7 @@ def dashboard_users(request):
     ).values_list('user_id', flat=True)
     users_list = User.objects.exclude(id__in=enterprise_user_ids).filter(
         is_superuser=False, is_staff=False
-    ).prefetch_related('cards', 'teams').order_by('-date_joined')
+    ).select_related('card_plan').prefetch_related('cards', 'teams').order_by('-date_joined')
     total_users_count = users_list.count()
     now = timezone.now()
     users_today = users_list.filter(date_joined__date=now.date()).count()
@@ -4302,15 +4331,83 @@ def dashboard_users(request):
     users_week = users_list.filter(date_joined__gte=seven_days_ago).count()
     teams = Team.objects.filter(enterprise_company__isnull=True)
 
+    user_rows = [_get_personal_user_expiry_info(u, now) for u in users_list]
+    expiring_soon_count = sum(1 for r in user_rows if r['is_expiring_soon'] and r['notify_email'])
+
     return render(request, 'dashboard/users.html', {
         'active_menu': 'users',
         'users_list': users_list,
+        'user_rows': user_rows,
+        'expiring_soon_count': expiring_soon_count,
         'total_users_count': total_users_count,
         'users_today': users_today,
         'users_month': users_month,
         'users_week': users_week,
         'teams': teams,
     })
+
+
+@dashboard_auth_required
+def dashboard_users_send_expiry_notifications(request):
+    """
+    Sends expiration reminder emails to personal users whose expiry date is near (<= 30 days)
+    or to specifically selected users in the Users table.
+    """
+    if request.method != 'POST':
+        return redirect('dashboard_users')
+
+    enterprise_user_ids = UserPlan.objects.filter(
+        Q(plan_type='enterprise') | Q(enterprise_parent__isnull=False)
+    ).values_list('user_id', flat=True)
+    users_qs = User.objects.exclude(id__in=enterprise_user_ids).filter(
+        is_superuser=False, is_staff=False
+    ).select_related('card_plan').prefetch_related('cards')
+
+    selected_ids = [uid for uid in request.POST.getlist('user_ids') if uid.isdigit()]
+    if selected_ids:
+        users_qs = users_qs.filter(id__in=selected_ids)
+
+    now = timezone.now()
+    sent_count = 0
+    failed_count = 0
+    skipped_no_email = 0
+
+    for u in users_qs:
+        info = _get_personal_user_expiry_info(u, now)
+        # If no specific users were selected, only notify users whose expiry is near (<= 30 days)
+        if not selected_ids and not info['is_expiring_soon']:
+            continue
+        if not info['notify_email']:
+            skipped_no_email += 1
+            continue
+
+        recipient_name = u.get_full_name() or u.username
+        res = send_plan_expiration_email(
+            recipient_email=info['notify_email'],
+            recipient_name=recipient_name,
+            plan_name=info['plan_name'],
+            expires_at=info['expiry_date'],
+            days_left=info['days_left'],
+            is_enterprise=False,
+        )
+        if res.get('success'):
+            sent_count += 1
+            if info['plan']:
+                info['plan'].last_notification_sent_at = now
+                info['plan'].save(update_fields=['last_notification_sent_at'])
+        else:
+            failed_count += 1
+
+    if sent_count:
+        messages.success(request, f"Expiry notification email sent to {sent_count} user(s).")
+    elif not selected_ids and failed_count == 0 and skipped_no_email == 0:
+        messages.info(request, "No users currently have an expiry date within the next 30 days.")
+    if failed_count:
+        messages.error(request, f"Failed to send {failed_count} notification(s). Check email configuration.")
+    if skipped_no_email:
+        messages.warning(request, f"Skipped {skipped_no_email} user(s) with no email address on file.")
+
+    return redirect('dashboard_users')
 
 
 @dashboard_auth_required

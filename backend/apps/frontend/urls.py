@@ -69,6 +69,7 @@ urlpatterns = [
     path('dashboard/teams/rename/<int:team_id>/', views.dashboard_teams_rename, name='dashboard_teams_rename'),
     path('dashboard/users/', views.dashboard_users, name='dashboard_users'),
     path('dashboard/users/add/', views.dashboard_users_add, name='dashboard_users_add'),
+    path('dashboard/users/send-expiry-notifications/', views.dashboard_users_send_expiry_notifications, name='dashboard_users_send_expiry_notifications'),
     path('dashboard/leads/', views.dashboard_leads, name='dashboard_leads'),
     path('dashboard/leads/export/', views.dashboard_leads_export, name='dashboard_leads_export'),
     path('dashboard/settings/', views.dashboard_settings, name='dashboard_settings'),
