@@ -69,4 +69,14 @@ urlpatterns = [
         views.superadmin_reseller_analytics,
         name='superadmin_reseller_analytics',
     ),
+    path(
+        'enterprise-admin/resellers/nfc-orders/',
+        views.superadmin_reseller_nfc,
+        name='superadmin_reseller_nfc',
+    ),
+    path(
+        'enterprise-admin/resellers/nfc-orders/print/<str:card_id>/',
+        views.superadmin_reseller_nfc_print_sheet,
+        name='superadmin_reseller_nfc_print_sheet',
+    ),
 ]

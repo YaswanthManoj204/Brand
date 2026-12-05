@@ -799,3 +799,14 @@ class Phase6And7PendingResumeAndSuperAdminTests(TestCase):
         self.assertEqual(sheet.status_code, 200)
         self.assertContains(sheet, 'Codex Phase6 Hardware Fulfillment')
         self.assertContains(sheet, 'NFC Print Co')
+
+        # Super Admin Reseller Panel also sees and manages reseller NFC orders & print sheet
+        self.client.force_login(self.admin_user)
+        sa_nfc = self.client.get(reverse('superadmin_reseller_nfc'))
+        self.assertEqual(sa_nfc.status_code, 200)
+        self.assertContains(sa_nfc, 'NFC Print Co')
+        self.assertContains(sa_nfc, 'Codex Phase6')
+
+        sa_sheet = self.client.get(reverse('superadmin_reseller_nfc_print_sheet', args=[nfc_card.card_id]))
+        self.assertEqual(sa_sheet.status_code, 200)
+        self.assertContains(sa_sheet, 'Codex Phase6 Hardware Fulfillment')
