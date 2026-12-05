@@ -1,60 +1,214 @@
 {% extends 'resellers/base_reseller.html' %}
 
 {% block title %}NFC Cards &amp; Orders{% endblock %}
-{% block header_title %}Physical NFC Cards &amp; Orders{% endblock %}
+{% block header_title %}Physical NFC Card Orders &amp; Fulfillment{% endblock %}
 
 {% block content %}
-<div class="card border-0 shadow-sm rounded-4 p-4">
-  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-    <h6 class="fw-bold mb-0">Customer NFC Card Orders</h6>
-    <span class="badge bg-info text-dark rounded-pill px-3">{{ nfc_cards|length }} Order(s)</span>
+<style>
+  .nfc-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .nfc-kpi-card { background: #fff; border: 1px solid #E2E8F0; border-radius: 14px; padding: 14px; text-decoration: none; color: inherit; display: block; }
+  .nfc-kpi-card.active { border-color: #10B981; box-shadow: 0 0 0 2px rgba(16,185,129,0.18); }
+  .cr80-preview {
+    width: 100%; max-width: 280px; aspect-ratio: 1.586 / 1; border-radius: 12px; padding: 14px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    box-shadow: 0 10px 24px rgba(15,23,42,0.2); position: relative; overflow: hidden;
+  }
+  .theme-obsidian_black { background: #0A0A0C; color: #FFFFFF; }
+  .theme-pearl_white { background: #F8FAFC; color: #0F172A; border: 1px solid #CBD5E1; }
+  .theme-matte_slate { background: #1E293B; color: #FFFFFF; }
+  .theme-brushed_gold { background: linear-gradient(135deg, #1C1917, #292524); color: #F59E0B; }
+  .theme-midnight_blue { background: #0F172A; color: #FFFFFF; }
+  .theme-rose_gold { background: linear-gradient(135deg, #271E20, #1F1719); color: #FB7185; }
+</style>
+
+<!-- KPI Cards -->
+<div class="nfc-kpi-grid">
+  <a href="{% url 'reseller_nfc' %}" class="nfc-kpi-card {% if not status_filter and not is_filtering_new %}active{% endif %}">
+    <div class="text-muted small fw-semibold">Total NFC Orders</div>
+    <div class="fs-3 fw-bold text-dark">{{ stats.total }}</div>
+    <div class="text-muted" style="font-size:11px;">All hardware orders</div>
+  </a>
+  <a href="?new_orders=1" class="nfc-kpi-card {% if is_filtering_new %}active{% endif %}">
+    <div class="text-success small fw-semibold">&#10022; New Orders</div>
+    <div class="fs-3 fw-bold text-success">{{ stats.new_orders }}</div>
+    <div class="text-muted" style="font-size:11px;">Needs print ticket</div>
+  </a>
+  <a href="?status=Printing+%26+Engraving" class="nfc-kpi-card {% if status_filter == 'Printing & Engraving' %}active{% endif %}">
+    <div class="text-primary small fw-semibold">In Production</div>
+    <div class="fs-3 fw-bold text-primary">{{ stats.in_production }}</div>
+    <div class="text-muted" style="font-size:11px;">Engraving &amp; chip</div>
+  </a>
+  <a href="?status=Ready+for+Dispatch" class="nfc-kpi-card {% if status_filter == 'Ready for Dispatch' %}active{% endif %}">
+    <div class="text-info small fw-semibold">Ready Dispatch</div>
+    <div class="fs-3 fw-bold text-info">{{ stats.ready_dispatch }}</div>
+    <div class="text-muted" style="font-size:11px;">Packed for pickup</div>
+  </a>
+  <a href="?status=Shipped" class="nfc-kpi-card {% if status_filter == 'Shipped' %}active{% endif %}">
+    <div class="text-warning small fw-semibold">Shipped / Transit</div>
+    <div class="fs-3 fw-bold text-warning">{{ stats.shipped }}</div>
+    <div class="text-muted" style="font-size:11px;">With courier tracking</div>
+  </a>
+  <a href="?status=Delivered" class="nfc-kpi-card {% if status_filter == 'Delivered' %}active{% endif %}">
+    <div class="text-secondary small fw-semibold">Delivered</div>
+    <div class="fs-3 fw-bold text-dark">{{ stats.delivered }}</div>
+    <div class="text-muted" style="font-size:11px;">Completed orders</div>
+  </a>
+</div>
+
+<!-- Quick View Pills & Search -->
+<div class="card border-0 shadow-sm rounded-4 p-3 mb-4">
+  <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+    <span class="small fw-bold text-muted me-1">QUICK VIEW:</span>
+    <a href="{% url 'reseller_nfc' %}" class="btn btn-sm rounded-pill {% if not status_filter and not is_filtering_new %}btn-dark{% else %}btn-outline-secondary{% endif %}">All Orders ({{ stats.total }})</a>
+    <a href="?new_orders=1" class="btn btn-sm rounded-pill {% if is_filtering_new %}btn-success{% else %}btn-outline-success{% endif %}">New NFC Orders ({{ stats.new_orders }})</a>
+    <a href="?status=Printing+%26+Engraving" class="btn btn-sm rounded-pill {% if status_filter == 'Printing & Engraving' %}btn-primary{% else %}btn-outline-secondary{% endif %}">In Production ({{ stats.in_production }})</a>
+    <a href="?status=Ready+for+Dispatch" class="btn btn-sm rounded-pill {% if status_filter == 'Ready for Dispatch' %}btn-info text-white{% else %}btn-outline-secondary{% endif %}">Ready for Dispatch ({{ stats.ready_dispatch }})</a>
+    <a href="?status=Shipped" class="btn btn-sm rounded-pill {% if status_filter == 'Shipped' %}btn-warning{% else %}btn-outline-secondary{% endif %}">Shipped ({{ stats.shipped }})</a>
+    <a href="?status=Delivered" class="btn btn-sm rounded-pill {% if status_filter == 'Delivered' %}btn-secondary{% else %}btn-outline-secondary{% endif %}">Delivered ({{ stats.delivered }})</a>
   </div>
 
-  {% if nfc_cards %}
-  <div class="table-responsive">
-    <table class="table align-middle mb-0">
-      <thead>
-        <tr>
-          <th>Card / Owner</th>
-          <th>Theme &amp; Finish</th>
-          <th>Current Status</th>
-          <th>Update Status</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for card in nfc_cards %}
-        <tr>
-          <td>
+  <form method="get" action="{% url 'reseller_nfc' %}" class="row g-2">
+    <div class="col-md-7">
+      <input type="text" name="q" class="form-control" value="{{ search_q }}" placeholder="Search by client name, business, email, or card ID...">
+    </div>
+    <div class="col-md-3">
+      <select name="status" class="form-select">
+        <option value="">All Production Statuses</option>
+        {% for st in status_choices %}
+          <option value="{{ st }}" {% if status_filter == st %}selected{% endif %}>{{ st }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 d-grid">
+      <button type="submit" class="btn btn-dark fw-bold">Filter</button>
+    </div>
+  </form>
+</div>
+
+<!-- Order Cards -->
+{% if nfc_cards %}
+  {% for card in nfc_cards %}
+  <div class="card border-0 shadow-sm rounded-4 p-4 mb-3">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pb-3 mb-3 border-bottom">
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <span class="badge bg-dark font-monospace">{{ card.card_id }}</span>
+        <strong>{{ card.business_name }}</strong>
+        {% if card.is_new_order %}
+          <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">&#10022; NEW NFC ORDER</span>
+        {% endif %}
+        <span class="text-muted small">Submitted {{ card.created_at|date:"d M Y, h:i A" }}</span>
+      </div>
+      <span class="badge bg-info-subtle text-info border border-info-subtle rounded-pill px-3 py-2 fw-bold">
+        {{ card.current_status }}
+      </span>
+    </div>
+
+    <div class="row g-4 align-items-center">
+      <!-- Client Info & Print Buttons -->
+      <div class="col-lg-4">
+        <div class="small text-muted fw-bold text-uppercase mb-2">Client &amp; Contact Info</div>
+        <div class="fw-bold">{{ card.nfc_data.name|default:card.owner_name|default:card.business_name }}</div>
+        <div class="small text-muted mb-2">{{ card.nfc_data.designation|default:card.tagline }}</div>
+        <div class="small mb-1"><strong>Email:</strong> {{ card.email|default:card.user.email|default:"-" }}</div>
+        <div class="small mb-1"><strong>Phone:</strong> {{ card.phone|default:"Not provided" }}</div>
+        <div class="small mb-3 text-truncate">
+          <strong>Card URL:</strong> <a href="{{ card.share_url_full }}" target="_blank" class="text-decoration-none">{{ card.share_url_full }}</a>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="{{ card.share_url_full }}" target="_blank" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+            <i class="bi bi-eye"></i> Live Preview
+          </a>
+          <a href="{% url 'reseller_nfc_print_sheet' card.card_id %}" target="_blank" class="btn btn-dark btn-sm rounded-pill px-3 fw-bold">
+            <i class="bi bi-printer-fill text-warning"></i> Print Sheet &rarr;
+          </a>
+          <a href="{% url 'reseller_nfc_print_sheet' card.card_id %}?autoprint=1" target="_blank" class="btn btn-outline-dark btn-sm rounded-pill px-3">
+            <i class="bi bi-lightning-charge-fill text-warning"></i> Quick Print
+          </a>
+        </div>
+      </div>
+
+      <!-- Custom Card Artwork -->
+      <div class="col-lg-4 d-flex flex-column align-items-center">
+        <div class="d-flex justify-content-between align-items-center w-100 mb-2" style="max-width:280px;">
+          <span class="small text-muted fw-bold text-uppercase">Custom Card Artwork</span>
+          <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-0" onclick="toggleNfcSide('{{ card.card_id }}')">
+            <i class="bi bi-arrow-repeat"></i> Flip Card
+          </button>
+        </div>
+
+        <div id="nfcFront_{{ card.card_id }}" class="cr80-preview theme-{{ card.nfc_data.theme|default:'obsidian_black' }}">
+          <div class="d-flex justify-content-between align-items-center">
+            <span style="width:28px;height:20px;border-radius:4px;background:linear-gradient(135deg,#FCD34D,#D97706);display:inline-block;"></span>
+            <span class="small opacity-75">(((•)))</span>
+          </div>
+          <div>
+            <div class="fw-bold">{{ card.nfc_data.name|default:card.owner_name|default:card.business_name }}</div>
+            <div class="small opacity-75" style="font-size:11px;">{{ card.nfc_data.designation|default:card.tagline }}</div>
+          </div>
+          <div class="d-flex justify-content-between align-items-center" style="font-size:10px;opacity:0.8;">
+            <span>{{ card.nfc_data.pass_tagline|default:reseller.effective_brand_name }}</span>
+            <span>NTAG216 · 888 BYTES</span>
+          </div>
+        </div>
+
+        <div id="nfcBack_{{ card.card_id }}" class="cr80-preview theme-{{ card.nfc_data.theme|default:'obsidian_black' }} d-none">
+          <div class="d-flex justify-content-between align-items-center" style="font-size:10px;opacity:0.75;">
+            <span>SMART CONTACTLESS TOUCHPOINT</span>
+            <i class="bi bi-wifi"></i>
+          </div>
+          <div class="text-center">
             <div class="fw-bold">{{ card.business_name }}</div>
-            <div class="small text-muted">{{ card.owner_name|default:card.user.username }} · <code>{{ card.card_id }}</code></div>
-          </td>
-          <td class="small">
-            {{ card.layout_config.nfc_card.theme|default:"obsidian_black"|title }} · {{ card.layout_config.nfc_card.foil|default:"gold"|title }} Foil
-          </td>
-          <td>
-            <span class="badge bg-primary-subtle text-primary border rounded-pill px-3">
-              {{ card.layout_config.nfc_card.status|default:"Order Placed" }}
-            </span>
-          </td>
-          <td>
-            <form method="post" action="{% url 'reseller_nfc' %}" class="d-flex gap-2 align-items-center">
-              {% csrf_token %}
-              <input type="hidden" name="card_id" value="{{ card.card_id }}">
-              <select name="nfc_status" class="form-select form-select-sm" style="min-width:140px;">
+            <div style="font-size:10px;opacity:0.75;">Tap against any smartphone to open card</div>
+          </div>
+          <div class="d-flex justify-content-between align-items-center" style="font-size:10px;opacity:0.8;">
+            <span>{{ card.nfc_data.website|default:card.slug }}</span>
+            <span>Direct NFC Tap</span>
+          </div>
+        </div>
+
+        <div class="small text-muted mt-2">
+          Finish: <strong>{{ card.nfc_data.theme|default:"obsidian_black"|title }}</strong> · Foil: <strong>{{ card.nfc_data.foil|default:"gold"|title }}</strong>
+        </div>
+      </div>
+
+      <!-- Update Order & Fulfillment Status -->
+      <div class="col-lg-4">
+        <div class="p-3 bg-light rounded-4 border">
+          <div class="small fw-bold mb-2"><i class="bi bi-truck"></i> Update Order &amp; Fulfillment Status</div>
+          <form method="post" action="{% url 'reseller_nfc' %}">
+            {% csrf_token %}
+            <input type="hidden" name="card_id" value="{{ card.card_id }}">
+            <div class="mb-2">
+              <label class="form-label small fw-semibold mb-1">Current Production / Dispatch Status:</label>
+              <select name="nfc_status" class="form-select form-select-sm">
                 {% for st in status_choices %}
-                  <option value="{{ st }}" {% if card.layout_config.nfc_card.status == st %}selected{% endif %}>{{ st }}</option>
+                  <option value="{{ st }}" {% if card.current_status == st %}selected{% endif %}>{{ st }}</option>
                 {% endfor %}
               </select>
-              <button type="submit" class="btn btn-sm btn-dark rounded-pill px-3">Update</button>
-            </form>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold mb-1">Courier &amp; Tracking Details (Optional):</label>
+              <input type="text" name="tracking_info" class="form-control form-control-sm" value="{{ card.tracking_info }}" placeholder="e.g. BlueDart AW987654321 / Handed over">
+            </div>
+            <button type="submit" class="btn btn-success btn-sm w-100 rounded-pill fw-bold py-2">
+              <i class="bi bi-check-circle-fill"></i> Save Status
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
   </div>
-  {% else %}
-  <p class="text-muted small mb-0">No NFC card orders placed by your customers yet.</p>
-  {% endif %}
-</div>
+  {% endfor %}
+{% else %}
+  <div class="card border-0 shadow-sm rounded-4 p-4">
+    <p class="text-muted small mb-0">No NFC card orders match this view yet.</p>
+  </div>
+{% endif %}
+
+<script>
+  function toggleNfcSide(cardId) {
+    document.getElementById('nfcFront_' + cardId).classList.toggle('d-none');
+    document.getElementById('nfcBack_' + cardId).classList.toggle('d-none');
+  }
+</script>
 {% endblock %}

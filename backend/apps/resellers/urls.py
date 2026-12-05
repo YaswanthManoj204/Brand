@@ -19,6 +19,7 @@ urlpatterns = [
     path('reseller/cards/', views.reseller_cards, name='reseller_cards'),
     path('reseller/enterprise/', views.reseller_enterprise, name='reseller_enterprise'),
     path('reseller/nfc/', views.reseller_nfc, name='reseller_nfc'),
+    path('reseller/nfc/print/<str:card_id>/', views.reseller_nfc_print_sheet, name='reseller_nfc_print_sheet'),
     path('reseller/plans/', views.reseller_plans, name='reseller_plans'),
     path('reseller/customers/', views.reseller_customers, name='reseller_customers'),
     path('reseller/settings/', views.reseller_settings, name='reseller_settings'),

@@ -758,3 +758,44 @@ class Phase6And7PendingResumeAndSuperAdminTests(TestCase):
         self.reseller.refresh_from_db()
         self.assertFalse(self.reseller.is_suspended)
         self.assertEqual(self.reseller.publishing_status, 'live')
+
+    def test_reseller_nfc_fulfillment_and_print_sheet(self):
+        nfc_card = BusinessCard.objects.create(
+            user=self.reseller_user,
+            reseller=self.reseller,
+            business_name='NFC Print Co',
+            owner_name='John NFC',
+            layout_config={
+                'nfc_card': {
+                    'ordered': True,
+                    'theme': 'obsidian_black',
+                    'foil': 'gold',
+                    'status': 'Order Placed',
+                }
+            },
+        )
+        self.client.logout()
+        self.client.post(reverse('reseller_login'), {
+            'email': 'p6@codex.in',
+            'password': 'Password123!',
+        })
+
+        nfc_res = self.client.get(reverse('reseller_nfc'))
+        self.assertEqual(nfc_res.status_code, 200)
+        self.assertContains(nfc_res, 'NFC Print Co')
+        self.assertContains(nfc_res, 'Print Sheet')
+
+        upd = self.client.post(reverse('reseller_nfc'), {
+            'card_id': nfc_card.card_id,
+            'nfc_status': 'Shipped',
+            'tracking_info': 'BlueDart 12345',
+        })
+        self.assertRedirects(upd, reverse('reseller_nfc'))
+        nfc_card.refresh_from_db()
+        self.assertEqual(nfc_card.layout_config['nfc_card']['status'], 'Shipped')
+        self.assertEqual(nfc_card.layout_config['nfc_card']['tracking_info'], 'BlueDart 12345')
+
+        sheet = self.client.get(reverse('reseller_nfc_print_sheet', args=[nfc_card.card_id]))
+        self.assertEqual(sheet.status_code, 200)
+        self.assertContains(sheet, 'Codex Phase6 Hardware Fulfillment')
+        self.assertContains(sheet, 'NFC Print Co')

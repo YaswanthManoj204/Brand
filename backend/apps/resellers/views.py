@@ -821,31 +821,155 @@ def reseller_enterprise(request):
 
 @reseller_required
 def reseller_nfc(request):
+    from django.urls import reverse
+    from apps.frontend.views import get_shareable_url
+
     reseller = request.reseller_account
     if request.method == 'POST':
         card_id = (request.POST.get('card_id') or '').strip()
         new_status = (request.POST.get('nfc_status') or '').strip()
+        tracking_info = (request.POST.get('tracking_info') or '').strip()
         card = get_object_or_404(BusinessCard, card_id=card_id, reseller=reseller)
         lc = dict(card.layout_config or {})
         nfc = dict(lc.get('nfc_card') or {})
         nfc['status'] = new_status
+        nfc['tracking_info'] = tracking_info
         lc['nfc_card'] = nfc
         card.layout_config = lc
         card.save(update_fields=['layout_config'])
         messages.success(request, f'Updated NFC order status for "{card.business_name}" to {new_status}.')
         return redirect('reseller_nfc')
 
+    search_q = (request.GET.get('q') or '').strip()
+    status_filter = (request.GET.get('status') or '').strip()
+    is_filtering_new = request.GET.get('new_orders') == '1'
+
     all_cards = BusinessCard.objects.select_related('user', 'enterprise_company').filter(reseller=reseller).order_by('-created_at')
-    nfc_cards = [
-        c for c in all_cards
-        if ((c.layout_config or {}).get('nfc_card') or {}).get('ordered') or ((c.layout_config or {}).get('nfc_card') or {}).get('published')
-    ]
+    nfc_orders = []
+    total_orders = 0
+    new_orders_count = 0
+    in_production = 0
+    ready_dispatch = 0
+    shipped_count = 0
+    delivered_count = 0
+
+    for c in all_cards:
+        cfg = c.layout_config or {}
+        nfc = dict(cfg.get('nfc_card') or {})
+        if not (nfc.get('ordered') or nfc.get('published')):
+            continue
+
+        standalone_path = reverse('card_standalone', kwargs={'slug': c.slug})
+        c.share_url_full = get_shareable_url(request, standalone_path)
+        c.nfc_data = nfc
+        current_status = (nfc.get('status') or '').strip() or 'Order Placed'
+        c.current_status = current_status
+        c.tracking_info = nfc.get('tracking_info', '')
+
+        if current_status in ('Order Placed', 'New Order', 'Ready for Printing & Dispatch', 'Ready for Printing'):
+            c.stage = 'new'
+            is_new_order = True
+            new_orders_count += 1
+        elif current_status in ('Printing & Engraving', 'In Production', 'Printing'):
+            c.stage = 'production'
+            is_new_order = False
+            in_production += 1
+        elif current_status == 'Ready for Dispatch':
+            c.stage = 'ready_dispatch'
+            is_new_order = False
+            ready_dispatch += 1
+        elif current_status == 'Shipped':
+            c.stage = 'shipped'
+            is_new_order = False
+            shipped_count += 1
+        elif current_status == 'Delivered':
+            c.stage = 'delivered'
+            is_new_order = False
+            delivered_count += 1
+        else:
+            c.stage = 'other'
+            is_new_order = False
+
+        c.is_new_order = is_new_order
+        total_orders += 1
+
+        if search_q:
+            q_low = search_q.lower()
+            matches = (
+                q_low in c.business_name.lower()
+                or q_low in (c.owner_name or '').lower()
+                or q_low in (c.email or '').lower()
+                or q_low in (c.phone or '').lower()
+                or q_low in c.card_id.lower()
+                or q_low in (nfc.get('name') or '').lower()
+            )
+            if not matches:
+                continue
+
+        if is_filtering_new and not is_new_order:
+            continue
+        elif status_filter:
+            sf_low = status_filter.lower()
+            if sf_low in ('new', 'order placed', 'new nfc orders', 'new_orders') and not is_new_order:
+                continue
+            elif sf_low in ('printing & engraving', 'in production', 'printing') and current_status not in ('Printing & Engraving', 'In Production', 'Printing'):
+                continue
+            elif sf_low == 'ready for dispatch' and current_status != 'Ready for Dispatch':
+                continue
+            elif sf_low == 'shipped' and current_status != 'Shipped':
+                continue
+            elif sf_low == 'delivered' and current_status != 'Delivered':
+                continue
+
+        nfc_orders.append(c)
+
     ctx = _base_reseller_context(reseller, active_nav='nfc')
     ctx.update({
-        'nfc_cards': nfc_cards,
-        'status_choices': ['Order Placed', 'In Printing', 'Dispatched', 'Delivered'],
+        'nfc_cards': nfc_orders,
+        'stats': {
+            'total': total_orders,
+            'new_orders': new_orders_count,
+            'in_production': in_production,
+            'ready_dispatch': ready_dispatch,
+            'shipped': shipped_count,
+            'delivered': delivered_count,
+        },
+        'search_q': search_q,
+        'status_filter': status_filter,
+        'is_filtering_new': is_filtering_new,
+        'status_choices': [
+            'Order Placed',
+            'Printing & Engraving',
+            'Ready for Dispatch',
+            'Shipped',
+            'Delivered',
+        ],
     })
     return render(request, 'resellers/nfc.html', ctx)
+
+
+@reseller_required
+def reseller_nfc_print_sheet(request, card_id):
+    from django.urls import reverse
+    from apps.frontend.views import generate_qr_code_base64, get_qr_target_url, get_shareable_url
+
+    reseller = request.reseller_account
+    card = get_object_or_404(BusinessCard, card_id=card_id, reseller=reseller)
+    standalone_path = reverse('card_standalone', kwargs={'slug': card.slug})
+    share_url = get_shareable_url(request, standalone_path)
+    qr_target_url = get_qr_target_url(card, request=request)
+    qr_data_uri = generate_qr_code_base64(qr_target_url)
+
+    return render(request, 'enterprise_admin/nfc_print_sheet.html', {
+        'card': card,
+        'nfc': (card.layout_config or {}).get('nfc_card', {}),
+        'share_url': share_url,
+        'qr_data_uri': qr_data_uri,
+        'now': timezone.now(),
+        'autoprint': request.GET.get('autoprint', '') == '1',
+        'back_url': reverse('reseller_nfc'),
+        'print_brand_title': reseller.effective_brand_name,
+    })
 
 
 @reseller_required
