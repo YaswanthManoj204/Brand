@@ -43,14 +43,16 @@
   </div>
   <div class="col-sm-6 col-lg-3">
     <div class="card border-0 shadow-sm rounded-4 p-3">
-      <div class="text-muted small fw-semibold">Total Wallet Recharges</div>
+      <div class="text-muted small fw-semibold">SmartB Earnings (Wallet Recharges)</div>
       <div class="fs-3 fw-bold text-success">₹{{ total_recharges }}</div>
+      <div class="text-muted" style="font-size:11px;">Cash paid by resellers straight to SmartB</div>
     </div>
   </div>
   <div class="col-sm-6 col-lg-3">
     <div class="card border-0 shadow-sm rounded-4 p-3">
-      <div class="text-muted small fw-semibold">SmartB Earnings (Wallet Deductions)</div>
-      <div class="fs-3 fw-bold text-success">₹{{ total_deductions }}</div>
+      <div class="text-muted small fw-semibold">Credits Consumed (Deductions)</div>
+      <div class="fs-3 fw-bold text-primary">₹{{ total_deductions }}</div>
+      <div class="text-muted" style="font-size:11px;">Remaining unused wallet credits: ₹{{ total_remaining_wallet }}</div>
     </div>
   </div>
 
@@ -92,9 +94,9 @@
           <th>Enterprise</th>
           <th>NFC</th>
           <th>Views / Leads</th>
-          <th>Wallet Balance</th>
-          <th>Recharged</th>
-          <th>SmartB Earnings</th>
+          <th>SmartB Earnings (Recharged)</th>
+          <th>Credits Used</th>
+          <th>Remaining Wallet</th>
         </tr>
       </thead>
       <tbody>
@@ -119,14 +121,14 @@
           <td class="small">
             <strong>{{ row.views_count }}</strong> views · <strong>{{ row.leads_count }}</strong> leads
           </td>
+          <td class="fw-bold text-success">₹{{ row.recharged }}</td>
+          <td class="small fw-semibold text-dark">₹{{ row.deducted }}</td>
           <td class="fw-bold text-primary">
             ₹{{ row.reseller.wallet_balance }}
             {% if row.pending_ops %}
               <div class="small text-danger">{{ row.pending_ops }} pending</div>
             {% endif %}
           </td>
-          <td class="small fw-semibold text-dark">₹{{ row.recharged }}</td>
-          <td class="fw-bold text-success">₹{{ row.deducted }}</td>
         </tr>
         {% endfor %}
       </tbody>

@@ -1188,6 +1188,7 @@ def superadmin_reseller_analytics(request):
     success_txs = ResellerWalletTransaction.objects.filter(status='success')
     total_recharges = success_txs.filter(tx_type='credit', category='recharge').aggregate(t=Sum('amount'))['t'] or Decimal('0.00')
     total_deductions = success_txs.filter(tx_type='debit').aggregate(t=Sum('amount'))['t'] or Decimal('0.00')
+    total_remaining_wallet = ResellerAccount.objects.aggregate(t=Sum('wallet_balance'))['t'] or Decimal('0.00')
     personal_purchases = success_txs.filter(category='personal_card_deduction').count()
     enterprise_slot_purchases = success_txs.filter(category='enterprise_slot_deduction').count()
 
@@ -1247,6 +1248,7 @@ def superadmin_reseller_analytics(request):
         'active_custom_domains': active_custom_domains,
         'total_recharges': total_recharges,
         'total_deductions': total_deductions,
+        'total_remaining_wallet': total_remaining_wallet,
         'personal_purchases': personal_purchases,
         'enterprise_slot_purchases': enterprise_slot_purchases,
         'reseller_rows': reseller_rows,
